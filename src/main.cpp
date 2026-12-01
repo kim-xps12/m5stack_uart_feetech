@@ -1,11 +1,27 @@
 #include <Arduino.h>
+#if defined(USE_M5UNIFIED)
+#include <M5Unified.h>
+#else
 #include <M5Core2.h>
+#endif
 #include <SCServo.h>
 
-// M5Stack Core2 PortA
-const int rx_servo = 32;
-const int tx_servo = 33;
-static const int ids[] = {41, 42, 43};
+// Servo UART pins. Default: M5Stack Core2 PortA (RX = G32, TX = G33).
+// Other boards set SERVO_RX_PIN / SERVO_TX_PIN in platformio.ini.
+#ifndef SERVO_RX_PIN
+#define SERVO_RX_PIN 32
+#endif
+#ifndef SERVO_TX_PIN
+#define SERVO_TX_PIN 33
+#endif
+const int rx_servo = SERVO_RX_PIN;
+const int tx_servo = SERVO_TX_PIN;
+// Servo IDs. Override at build time without editing this file, e.g.
+//   PLATFORMIO_BUILD_FLAGS="-DSERVO_IDS=1" pio run -e atoms3lite -t upload
+#ifndef SERVO_IDS
+#define SERVO_IDS 41, 42, 43
+#endif
+static const int ids[] = {SERVO_IDS};
 
 const int cmd_max_sweep = 4095;
 unsigned char acc = 50;  // 50 * 100 steps/s^2
@@ -44,9 +60,15 @@ double conv_cmd_deg(int cmd){
 
 void setup(){
 
+#if defined(USE_M5UNIFIED)
+  auto cfg = M5.config();
+  cfg.external_display_value = 0;  // do not look for displays on PORT.A (servo UART)
+  M5.begin(cfg);
+#else
   M5.begin();
-    
+
   M5.IMU.Init();
+#endif
   M5.Lcd.fillScreen(BLACK);
   M5.Lcd.setTextColor(GREEN , BLACK);
   M5.Lcd.setTextSize(2);
@@ -68,10 +90,14 @@ void loop(){
     // Send angles
     for(int i=0; i<n_servo; i++){
 #if defined(SERVO_SERIES_HLS)
-      st.RegWritePosEx(ids[i], conv_deg_cmd(deg), speed, acc, torque);
+      int ack = st.RegWritePosEx(ids[i], conv_deg_cmd(deg), speed, acc, torque);
 #else
-      st.RegWritePosEx(ids[i], conv_deg_cmd(deg), speed, acc);
+      int ack = st.RegWritePosEx(ids[i], conv_deg_cmd(deg), speed, acc);
 #endif
+      if(!ack){
+        // Error codes: 1 no reply, 2 checksum, 3 wrong ID, 4 wrong length (FTServo INST.h)
+        Serial.printf("[%lu ms] cmd %d deg -> id%d: write error %d\n", millis(), deg, ids[i], st.getLastError());
+      }
     }
     st.RegWriteAction();
     delay(2000);
@@ -79,11 +105,23 @@ void loop(){
     // Read angles
     for(int i=0; i<n_servo; i++){
       angled_cmd[i] = st.ReadPos(ids[i]);
-      angled_deg[i] = conv_cmd_deg(angled_cmd[i]);
+      // ReadPos returns 32769 (not a negative value) when the servo does not reply
+      int read_error = st.getLastError();
+      int status = st.getState();  // status byte of the reply (error flags of the servo)
+      angled_deg[i] = read_error ? -999 : conv_cmd_deg(angled_cmd[i]);
       M5.Lcd.print("id");
       M5.Lcd.printf(String(ids[i]).c_str());
       M5.Lcd.print(": ");
       M5.Lcd.println(String(angled_deg[i]).c_str());
+      // Also to the serial port, for boards without a display (AtomS3 Lite)
+      if(read_error){
+        Serial.printf("[%lu ms] cmd %d deg -> id%d: read error %d\n", millis(), deg, ids[i], read_error);
+      }else{
+        int volt = st.ReadVoltage(ids[i]);
+        int temp = st.ReadTemper(ids[i]);
+        Serial.printf("[%lu ms] cmd %d deg -> id%d: %.2f deg (status 0x%02X, voltage raw %d, temperature raw %d)\n",
+                      millis(), deg, ids[i], angled_deg[i], status, volt, temp);
+      }
     }
     M5.update();
 

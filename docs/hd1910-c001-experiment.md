@@ -33,7 +33,7 @@ FTServo 2.0.0 の `SMS_STS.h` と `HLSCL.h` を比べた結果です。
 
 ## 準備するもの
 
-- M5Stack Core2
+- M5Stack Core2 または M5Stack AtomS3 Lite
 - HD-1910-C001（最初は 1 台だけつなぐ）
 - 半二重アダプタ。半二重とは、送信と受信を 1 本の信号線で切り替えて行う方式です。Core2 の TX と RX を、サーボの 1 本の信号線にまとめます。STS サーボで使っている回路と同じものでかまいません。
 - サーボ用の電源（5〜8.4 V）。1 台あたり 1.2 A（停動時、4.8 V）を見込みます。
@@ -41,7 +41,7 @@ FTServo 2.0.0 の `SMS_STS.h` と `HLSCL.h` を比べた結果です。
 
 ## 配線
 
-- Core2 の Port A の G32 を RX、G33 を TX に使います（`src/main.cpp` と `src/probe/probe.cpp` の設定）。
+- PORT.A をサーボ用の UART に使います。Core2 では G32 が RX、G33 が TX です。AtomS3 Lite では G2 が RX、G1 が TX です（`platformio.ini` の `[atoms3lite]` で設定）。どちらも Grove コネクタ上の同じ位置です。
 - サーボの電源は外部電源からとり、GND を Core2 と共通にします。
 - コネクタのピン配置は、FEETECH wiki のインターフェース図で確かめます。線の色だけで判断しません。
 
@@ -55,6 +55,12 @@ pio device monitor -f log2file
 ```
 
 `-f log2file` を付けると、シリアル出力がプロジェクトのフォルダに `platformio-device-monitor-*.log` として保存されます。
+
+AtomS3 Lite では、環境名に `atoms3lite-` を付けます（`pio run -e atoms3lite-probe -t upload`）。AtomS3 Lite には画面がないため、結果はすべて USB のシリアル出力で見ます。本体のボタンがボタン A にあたります。ボタン B はないので、再走査はシリアルで `s` を送ります。
+
+AtomS3 Lite は USB 経由でシリアル出力を送ります。書き込み直後の出力は、モニタを開く前に失われることがあります。その場合は `s` を送って再走査します。
+
+macOS からシリアルポートを開くと、AtomS3 Lite が再起動して走査を最初からやり直します（2026-12-01 に確認）。`m` は `scan done` と番地の表示が出た後に送ります。走査中に送った `m` は、走査の後に実行されます。
 
 ### 2. バスを走査する（起動時に自動で行う）
 
@@ -109,6 +115,8 @@ Test 1 の到達時間からは、速度の単位を確かめられます。速�
    pio run -e m5stack-core2 -t upload      # STS ok の場合
    pio run -e m5stack-core2-hls -t upload  # HLS ok の場合
    ```
+
+   AtomS3 Lite では `atoms3lite` と `atoms3lite-hls` を使います。各角度の読みはシリアルに出力されます。
 
 4. 各角度（-180°、-90°、0°、90°、180°）の指令後に画面に出る読みを記録します。
 

@@ -13,12 +13,23 @@
 // Run it with nothing attached to the servo horn.
 
 #include <Arduino.h>
+#if defined(USE_M5UNIFIED)
+#include <M5Unified.h>
+#else
 #include <M5Core2.h>
+#endif
 #include <SCServo.h>
 
-// M5Stack Core2 PortA (same pins as src/main.cpp)
-const int rx_servo = 32;
-const int tx_servo = 33;
+// Servo UART pins. Default: M5Stack Core2 PortA (RX = G32, TX = G33).
+// Other boards set SERVO_RX_PIN / SERVO_TX_PIN in platformio.ini.
+#ifndef SERVO_RX_PIN
+#define SERVO_RX_PIN 32
+#endif
+#ifndef SERVO_TX_PIN
+#define SERVO_TX_PIN 33
+#endif
+const int rx_servo = SERVO_RX_PIN;
+const int tx_servo = SERVO_TX_PIN;
 
 // HD-1910-C001: 38400 bps to 1 Mbps (FEETECH wiki)
 const uint32_t bauds[] = {1000000, 500000, 250000, 128000, 115200, 76800, 57600, 38400};
@@ -32,7 +43,12 @@ const int test_step = 100;                 // counts (100 * 360/4096 = 8.8 deg)
 const int reach_tolerance = 10;            // counts (0.9 deg)
 const unsigned long trace_timeout = 2000;  // ms
 const unsigned long trace_settle = 200;    // ms recorded after reaching the target
-const unsigned long trace_period = 20;     // ms
+const unsigned long trace_period = 10;     // ms
+// Safety stop: torque is disabled at once when the servo moves this far from the
+// start of a step (the test moves test_step counts), or when the position cannot
+// be read this many times in a row.
+const int runaway_limit = 300;             // counts (26 deg)
+const int max_read_errors = 5;
 const unsigned char test_acc = 50;         // 50 * 100 steps/s^2 (STS and HLS examples)
 const unsigned short sts_speed = 400;      // steps/s
 const unsigned short hls_speed = 8;        // 8 * 50 = 400 steps/s (unit from HLSCL example comments)
@@ -211,12 +227,14 @@ struct TraceResult {
   int max_move;           // largest distance from the start position, counts
   int max_abs_current;    // raw
   bool read_error;
+  bool aborted;           // safety stop: torque was disabled
 };
 
 // Records position and current until the target is reached (plus trace_settle)
 // or until trace_timeout. Prints one CSV line per sample: trace,label,t_ms,pos,current
 TraceResult trace(uint8_t id, int start, int target, const char *label) {
-  TraceResult r = {false, 0, -1, 0, 0, false};
+  TraceResult r = {false, 0, -1, 0, 0, false, false};
+  int read_errors_in_row = 0;
   unsigned long t0 = millis();
   while (true) {
     unsigned long t = millis() - t0;
@@ -225,6 +243,7 @@ TraceResult trace(uint8_t id, int start, int target, const char *label) {
     int cur = sts.ReadCurrent(id);
     bool cur_ok = !sts.getLastError();
     if (pos_ok) {
+      read_errors_in_row = 0;
       r.final_pos = pos;
       int move = abs(pos - start);
       if (move > r.max_move) {
@@ -236,11 +255,20 @@ TraceResult trace(uint8_t id, int start, int target, const char *label) {
       }
     } else {
       r.read_error = true;
+      read_errors_in_row++;
     }
     if (cur_ok && abs(cur) > r.max_abs_current) {
       r.max_abs_current = abs(cur);
     }
     Serial.printf("trace,%s,%lu,%d,%d\n", label, t, pos_ok ? pos : -1, cur_ok ? cur : -1);
+    if (r.max_move > runaway_limit || read_errors_in_row >= max_read_errors) {
+      sts.EnableTorque(id, 0);
+      r.aborted = true;
+      Serial.printf("SAFETY STOP [%s]: %s -> torque disabled\n", label,
+                    r.max_move > runaway_limit ? "moved more than runaway_limit"
+                                               : "position could not be read");
+      break;
+    }
     if (r.reached && t >= r.t_reach + trace_settle) {
       break;
     }
@@ -284,11 +312,18 @@ void motion_test(BusServo &s) {
     strcpy(s.result, "read err");
     return;
   }
-  if (mode != 0) {
-    // In other modes the speed register may make the servo rotate continuously.
-    Serial.printf("skip: MODE=%d, the test runs only in position mode (0)\n", mode);
+  // Mode 0 is the position mode. Mode 4 is not described for any model, but the
+  // FEETECH STS/HLS memory tables say register 25 (integral limit) is "effective
+  // in position mode 0 and mode 4 (custom build, special models only)", and
+  // HD-1910-C001 reads 4. In other modes the speed register may make the servo
+  // rotate continuously, so the test is skipped.
+  if (mode != 0 && mode != 4) {
+    Serial.printf("skip: MODE=%d, the test runs only in modes 0 and 4\n", mode);
     snprintf(s.result, sizeof(s.result), "skip mode=%d", mode);
     return;
+  }
+  if (mode == 4) {
+    Serial.println("note: MODE=4 (undocumented custom position mode); safety stop is active");
   }
   int p0 = sts.ReadPos(s.id);
   if (sts.getLastError()) {
@@ -309,11 +344,14 @@ void motion_test(BusServo &s) {
   TraceResult r1 = trace(s.id, p0, target, "sts");
   print_trace_result("sts", p0, target, r1);
 
-  TraceResult r2 = {false, 0, -1, 0, 0, false};
+  TraceResult r2 = {false, 0, -1, 0, 0, false, false};
+  TraceResult back = {false, 0, -1, 0, 0, false, false};
   bool ran_hls = false;
-  if (r1.reached) {
+  if (r1.aborted) {
+    // stop here: torque is already disabled
+  } else if (r1.reached) {
     sts.WritePosEx(s.id, p0, sts_speed, test_acc);
-    TraceResult back = trace(s.id, target, p0, "sts-return");
+    back = trace(s.id, target, p0, "sts-return");
     print_trace_result("sts-return", target, p0, back);
   } else {
     // Test 2: HLS-style command (HLSCL::WritePosEx writes the goal torque to register 44-45)
@@ -322,23 +360,30 @@ void motion_test(BusServo &s) {
     print_command_registers(s.id, "hls");
     r2 = trace(s.id, p0, target, "hls");
     print_trace_result("hls", p0, target, r2);
-    hls.WritePosEx(s.id, p0, hls_speed, test_acc, hls_torque);
-    TraceResult back = trace(s.id, target, p0, "hls-return");
-    print_trace_result("hls-return", target, p0, back);
+    if (!r2.aborted) {
+      hls.WritePosEx(s.id, p0, hls_speed, test_acc, hls_torque);
+      back = trace(s.id, target, p0, "hls-return");
+      print_trace_result("hls-return", target, p0, back);
+    }
   }
 
-  // Restore the torque state. Only 0 and 1 are written back: on STS servos,
-  // writing 128 to register 40 sets the current position as the centre.
-  if (torque_read_ok && (torque_before == 0 || torque_before == 1)) {
+  bool aborted = r1.aborted || r2.aborted || back.aborted;
+  // Restore the torque state, except after a safety stop (torque stays off).
+  // Only 0 and 1 are written back: on STS servos, writing 128 to register 40
+  // sets the current position as the centre.
+  if (!aborted && torque_read_ok && (torque_before == 0 || torque_before == 1)) {
     sts.EnableTorque(s.id, torque_before);
   }
 
   Serial.print("verdict: ");
-  if (r1.reached) {
-    Serial.println("the STS-style command reached the target -> use env m5stack-core2");
+  if (aborted) {
+    Serial.println("SAFETY STOP, torque disabled -> check the trace lines before testing again");
+    strcpy(s.result, "SAFETY STOP");
+  } else if (r1.reached) {
+    Serial.println("the STS-style command reached the target -> use env m5stack-core2 / atoms3lite");
     strcpy(s.result, "STS ok");
   } else if (ran_hls && r2.reached) {
-    Serial.println("only the HLS-style command reached the target -> use env m5stack-core2-hls");
+    Serial.println("only the HLS-style command reached the target -> use env m5stack-core2-hls / atoms3lite-hls");
     strcpy(s.result, "HLS ok");
   } else if (r1.max_move > reach_tolerance || r2.max_move > reach_tolerance) {
     Serial.println("the servo moved but did not reach the target -> check the trace lines");
@@ -377,16 +422,31 @@ void run_motion_tests() {
 }
 
 void setup() {
-  M5.begin();  // also starts Serial at 115200 bps
+#if defined(USE_M5UNIFIED)
+  auto cfg = M5.config();
+  cfg.external_display_value = 0;  // do not look for displays on PORT.A (servo UART)
+  M5.begin(cfg);
+#else
+  M5.begin();
+#endif
   M5.Lcd.fillScreen(BLACK);
   M5.Lcd.setTextColor(GREEN, BLACK);
   M5.Lcd.setTextSize(2);
+
+  Serial.begin(115200);
+  // USB serial (AtomS3): wait up to 3 s for the host so that the scan log is not lost.
+  // On a UART (Core2), Serial is always true and this does not wait.
+  unsigned long t_wait = millis();
+  while (!Serial && millis() - t_wait < 3000) {
+    delay(10);
+  }
 
   sts.pSerial = &Serial2;
   hls.pSerial = &Serial2;
 
   Serial.println();
-  Serial.println("HD-1910-C001 probe. Commands: 'm' motion test, 's' rescan");
+  Serial.printf("HD-1910-C001 probe. Servo UART: RX=G%d TX=G%d\n", rx_servo, tx_servo);
+  Serial.println("Commands: button A or 'm' = motion test, button B or 's' = rescan");
   scan_and_dump();
 }
 
