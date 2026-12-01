@@ -6,30 +6,13 @@
 // 3. On button A (or 'm' on the serial monitor), moves each servo by
 //    test_step counts towards the centre and back, first with an STS-style
 //    command (register 44 = 0, SMS_STS class) and, if that does not reach the
-//    target, with an HLS-style command (register 44 = goal torque, HLSCL class).
+//    target, with an HLS-style command (register 44 = goal current, HLSCL class).
 //
 // The probe writes only registers 40-47 (torque enable and the position
 // command). It never unlocks or writes the EEPROM (ID, baud rate, limits).
 // Run it with nothing attached to the servo horn.
 
-#include <Arduino.h>
-#if defined(USE_M5UNIFIED)
-#include <M5Unified.h>
-#else
-#include <M5Core2.h>
-#endif
-#include <SCServo.h>
-
-// Servo UART pins. Default: M5Stack Core2 PortA (RX = G32, TX = G33).
-// Other boards set SERVO_RX_PIN / SERVO_TX_PIN in platformio.ini.
-#ifndef SERVO_RX_PIN
-#define SERVO_RX_PIN 32
-#endif
-#ifndef SERVO_TX_PIN
-#define SERVO_TX_PIN 33
-#endif
-const int rx_servo = SERVO_RX_PIN;
-const int tx_servo = SERVO_TX_PIN;
+#include "../servo_board.h"
 
 // HD-1910-C001: 38400 bps to 1 Mbps (FEETECH wiki)
 const uint32_t bauds[] = {1000000, 500000, 250000, 128000, 115200, 76800, 57600, 38400};
@@ -49,10 +32,9 @@ const unsigned long trace_period = 10;     // ms
 // be read this many times in a row.
 const int runaway_limit = 300;             // counts (26 deg)
 const int max_read_errors = 5;
-const unsigned char test_acc = 50;         // 50 * 100 steps/s^2 (STS and HLS examples)
+const unsigned char test_acc = 50;         // 50 * 100 steps/s^2
 const unsigned short sts_speed = 400;      // steps/s
-const unsigned short hls_speed = 8;        // 8 * 50 = 400 steps/s (unit from HLSCL example comments)
-const unsigned short hls_torque = 500;     // unit not confirmed for HD-1910-C001 (HLSCL examples: 6.5 mA)
+const unsigned short hls_speed = sts_speed / hls_speed_unit;  // same 400 steps/s in HLS units
 
 const int dump_len = 71;  // registers 0-70
 const int read_chunk = 8;
@@ -82,21 +64,21 @@ void set_baud(uint32_t baud) {
   if (current_baud != 0) {
     Serial2.end();
   }
-  Serial2.begin(baud, SERIAL_8N1, rx_servo, tx_servo);
+  servo_serial_begin(baud);
   current_baud = baud;
   delay(20);
 }
 
 void draw_screen(const char *status) {
-  M5.Lcd.fillScreen(BLACK);
-  M5.Lcd.setCursor(0, 0);
-  M5.Lcd.println("HD-1910 probe");
-  M5.Lcd.println(status);
+  M5.Display.fillScreen(TFT_BLACK);
+  M5.Display.setCursor(0, 0);
+  M5.Display.println("HD-1910 probe");
+  M5.Display.println(status);
   for (int i = 0; i < n_found; i++) {
-    M5.Lcd.printf("id%d %lu %s\n", found[i].id, (unsigned long)found[i].baud, found[i].result);
+    M5.Display.printf("id%d %lu %s\n", found[i].id, (unsigned long)found[i].baud, found[i].result);
   }
-  M5.Lcd.setCursor(0, 208);
-  M5.Lcd.println("A:motion test B:rescan");
+  M5.Display.setCursor(0, 208);
+  M5.Display.println("A:motion test B:rescan");
 }
 
 // ---------------------------------------------------------------- scan
@@ -333,7 +315,7 @@ void motion_test(BusServo &s) {
   }
   int torque_before = sts.readByte(s.id, SMS_STS_TORQUE_ENABLE);
   bool torque_read_ok = !sts.getLastError();
-  int target = (p0 < 2048) ? p0 + test_step : p0 - test_step;
+  int target = (p0 < neutral_count) ? p0 + test_step : p0 - test_step;
 
   sts.EnableTorque(s.id, 1);
   delay(10);
@@ -354,14 +336,14 @@ void motion_test(BusServo &s) {
     back = trace(s.id, target, p0, "sts-return");
     print_trace_result("sts-return", target, p0, back);
   } else {
-    // Test 2: HLS-style command (HLSCL::WritePosEx writes the goal torque to register 44-45)
+    // Test 2: HLS-style command (HLSCL::WritePosEx writes the goal current to register 44-45)
     ran_hls = true;
-    hls.WritePosEx(s.id, target, hls_speed, test_acc, hls_torque);
+    hls.WritePosEx(s.id, target, hls_speed, test_acc, hls_goal_current);
     print_command_registers(s.id, "hls");
     r2 = trace(s.id, p0, target, "hls");
     print_trace_result("hls", p0, target, r2);
     if (!r2.aborted) {
-      hls.WritePosEx(s.id, p0, hls_speed, test_acc, hls_torque);
+      hls.WritePosEx(s.id, p0, hls_speed, test_acc, hls_goal_current);
       back = trace(s.id, target, p0, "hls-return");
       print_trace_result("hls-return", target, p0, back);
     }
@@ -422,30 +404,13 @@ void run_motion_tests() {
 }
 
 void setup() {
-#if defined(USE_M5UNIFIED)
-  auto cfg = M5.config();
-  cfg.external_display_value = 0;  // do not look for displays on PORT.A (servo UART)
-  M5.begin(cfg);
-#else
-  M5.begin();
-#endif
-  M5.Lcd.fillScreen(BLACK);
-  M5.Lcd.setTextColor(GREEN, BLACK);
-  M5.Lcd.setTextSize(2);
-
-  Serial.begin(115200);
-  // USB serial (AtomS3): wait up to 3 s for the host so that the scan log is not lost.
-  // On a UART (Core2), Serial is always true and this does not wait.
-  unsigned long t_wait = millis();
-  while (!Serial && millis() - t_wait < 3000) {
-    delay(10);
-  }
+  board_begin();
 
   sts.pSerial = &Serial2;
   hls.pSerial = &Serial2;
 
   Serial.println();
-  Serial.printf("HD-1910-C001 probe. Servo UART: RX=G%d TX=G%d\n", rx_servo, tx_servo);
+  Serial.printf("HD-1910-C001 probe. Servo UART: RX=G%d TX=G%d\n", servo_rx_pin, servo_tx_pin);
   Serial.println("Commands: button A or 'm' = motion test, button B or 's' = rescan");
   scan_and_dump();
 }

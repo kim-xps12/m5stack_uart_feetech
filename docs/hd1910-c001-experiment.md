@@ -1,48 +1,63 @@
-# HD-1910-C001 の動作確認の手順
+# HD-1910-C001 の動作確認の手順と結果
 
 ## 目的
 
 このリポジトリの掃引プログラム（`src/main.cpp`）で HD-1910-C001 を動かせるかを、実機で確かめます。
 
-FEETECH の公式 wiki には、このサーボの通信プロトコルの系列（STS 系か HLS 系か）と番地表が載っていません（2026-12-01 時点）。番地表は、サーボ内部の設定値や指令値を置く番地の一覧です。そのため、まず `probe` で実機の応答を調べ、その結果に合わせて掃引を行います。
+FEETECH の公式 wiki には、このサーボの通信プロトコルの系列（STS 系か HLS 系か）と番地表が載っていません（2026-12-01 時点）。番地表は、サーボ内部の設定値や指令値を置く番地の一覧です。そのため、まず probe で実機の応答を調べ、その結果に合わせて掃引を行います。
+
+## 結果の要約（2026-12-01、AtomS3 Lite で実施）
+
+- HD-1910-C001 は、動作モード（番地 33）が 4 でした。資料にない値です。
+- モード 4 のまま、STS 形式の位置指令（`SMS_STS` クラス、番地 44 に 0）で目標に届きました。
+- 掃引（環境 `atoms3lite`）は、80 秒、32 回の指令で、通信の失敗なく動きました。指令との差は最大 0.15° です。
+- 比較に使った STS3215 は、180° 以上の移動の後に通信が途切れました。そのとき、サーボが測った電圧の値が下がっていました（下の記録表を参照）。
+
+詳しい値は「記録表」にあります。
 
 ## 分かっていること
+
+### 仕様（FEETECH wiki ほか）
 
 | 項目 | 値 | 出典 |
 |---|---|---|
 | 通信方式 | 半二重の非同期 TTL シリアル | FEETECH wiki |
-| 通信速度 | 38400 bps〜1 Mbps（初期値の記載なし） | FEETECH wiki |
-| ID | 0〜253（初期値の記載なし） | FEETECH wiki |
+| 通信速度 | 38400 bps〜1 Mbps（初期値の記載なし。実機は 1 Mbps） | FEETECH wiki |
+| ID | 0〜253（初期値の記載なし。実機は 1） | FEETECH wiki |
 | 位置 | 0〜4095 で 360°、中立は 2048 | FEETECH wiki |
 | 入力電圧 | 5〜8.4 V（メーカーの表では 4〜8.4 V） | FEETECH wiki |
 | 停動電流 | 1.2 A（4.8 V 時） | OpenELAB の解説記事 |
+| 動作モード | 製品ページでは「初期値はモード 0」。実機は 4 | FEETECH wiki、実機 |
 
-## STS 系と HLS 系の違い
+### STS 系と HLS 系の違い
 
-FTServo 2.0.0 の `SMS_STS.h` と `HLSCL.h` を比べた結果です。
+FTServo 2.0.0 の `SMS_STS.h` と `HLSCL.h`、および FEETECH wiki の番地表を比べた結果です。
 
 | 項目 | STS 系（`SMS_STS`） | HLS 系（`HLSCL`） |
 |---|---|---|
-| 番地 44〜45 | 目標時間 | 目標トルク |
-| 番地 7 | 定義なし | SECOND_ID |
-| 速度の単位 | 1 step/s（STS 系の通例。この作業では資料を確かめていない） | 50 steps/s（FEETECH の HLSCL の例のコメントによる） |
-| 加速度の単位 | 100 steps/s²（約 8.7°/s²、例のコメントによる） | 同じ |
+| 番地 44〜45 | 目標時間 | 目標電流（6.5 mA 単位）。位置制御のモードでは動作中の最大電流を制限する。電源投入時に番地 28〜29 の値が入る |
+| 番地 7 | 予約 | SECOND_ID |
+| 動作モード（番地 33） | 0 位置、1 定速、2 PWM、3 ステップ | 0 位置、1 定速、2 定電流、3 PWM |
+| 速度の単位 | 1 step/s（STS3215 で指令 400 に対し実測 401 steps/s） | 0.732 rpm = 50 steps/s（番地表） |
+| 加速度の単位 | 100 steps/s²（約 8.79°/s²） | 同じ |
 | ほかの番地 | 同じ | 同じ |
 
-`SMS_STS::WritePosEx` と `SMS_STS::RegWritePosEx` は、番地 44〜45 に常に 0 を書きます。HLS 系の配置のサーボでは、これは目標トルク 0 の指令になります。
+`SMS_STS::WritePosEx` と `SMS_STS::RegWritePosEx` は、番地 44〜45 に常に 0 を書きます。
+
+番地表の番地 25（積分の上限）の説明に、「位置モード 0 と モード 4 で有効（モード 4 は特注品で、特定の機種だけ）」とあります。モード 4 の動き方を説明した資料は見つかっていません。
 
 ## 準備するもの
 
 - M5Stack Core2 または M5Stack AtomS3 Lite
 - HD-1910-C001（最初は 1 台だけつなぐ）
-- 半二重アダプタ。半二重とは、送信と受信を 1 本の信号線で切り替えて行う方式です。Core2 の TX と RX を、サーボの 1 本の信号線にまとめます。STS サーボで使っている回路と同じものでかまいません。
+- 半二重アダプタ。半二重とは、送信と受信を 1 本の信号線で切り替えて行う方式です。マイコンの TX と RX を、サーボの 1 本の信号線にまとめます。
 - サーボ用の電源（5〜8.4 V）。1 台あたり 1.2 A（停動時、4.8 V）を見込みます。
 - ホーンには何も取り付けません。掃引では -180°〜+180° を回るためです。
 
 ## 配線
 
-- PORT.A をサーボ用の UART に使います。Core2 では G32 が RX、G33 が TX です。AtomS3 Lite では G2 が RX、G1 が TX です（`platformio.ini` の `[atoms3lite]` で設定）。どちらも Grove コネクタ上の同じ位置です。
-- サーボの電源は外部電源からとり、GND を Core2 と共通にします。
+- PORT.A をサーボ用の UART に使います。Core2 では G32 が RX、G33 が TX です。AtomS3 Lite では G2 が RX、G1 が TX です（`platformio.ini` の `[core2]` と `[atoms3lite]` で設定）。どちらも Grove コネクタ上の同じ位置です。
+- サーボの電源は外部電源からとり、GND をマイコンと共通にします。
 - コネクタのピン配置は、FEETECH wiki のインターフェース図で確かめます。線の色だけで判断しません。
 
 ## 手順
@@ -50,15 +65,14 @@ FTServo 2.0.0 の `SMS_STS.h` と `HLSCL.h` を比べた結果です。
 ### 1. probe を書き込む
 
 ```sh
-pio run -e probe -t upload
+pio run -e m5stack-core2-probe -t upload   # Core2
+pio run -e atoms3lite-probe -t upload      # AtomS3 Lite
 pio device monitor -f log2file
 ```
 
 `-f log2file` を付けると、シリアル出力がプロジェクトのフォルダに `platformio-device-monitor-*.log` として保存されます。
 
-AtomS3 Lite では、環境名に `atoms3lite-` を付けます（`pio run -e atoms3lite-probe -t upload`）。AtomS3 Lite には画面がないため、結果はすべて USB のシリアル出力で見ます。本体のボタンがボタン A にあたります。ボタン B はないので、再走査はシリアルで `s` を送ります。
-
-AtomS3 Lite は USB 経由でシリアル出力を送ります。書き込み直後の出力は、モニタを開く前に失われることがあります。その場合は `s` を送って再走査します。
+AtomS3 Lite には画面がないため、結果はすべて USB のシリアル出力で見ます。本体のボタンがボタン A にあたります。ボタン B はないので、再走査はシリアルで `s` を送ります。
 
 macOS からシリアルポートを開くと、AtomS3 Lite が再起動して走査を最初からやり直します（2026-12-01 に確認）。`m` は `scan done` と番地の表示が出た後に送ります。走査中に送った `m` は、走査の後に実行されます。
 
@@ -77,82 +91,91 @@ macOS からシリアルポートを開くと、AtomS3 Lite が再起動して�
 
 下の記録表に写し、特に次の 3 点を確かめます。
 
-- MODE（番地 33）が 0（位置制御）であること。0 以外のときは、動作試験を行いません。
+- MODE（番地 33）。0 と 4 のときだけ動作試験を行います。
 - 番地 44〜45 の初期値
 - PRESENT_VOLTAGE（番地 62）の値。電源電圧の実測値と比べて単位を確かめます。
 
-### 4. 動作試験を行う（画面のボタン A、またはシリアルで `m`）
+### 4. 動作試験を行う（ボタン A、またはシリアルで `m`）
 
 見つかったサーボを 1 台ずつ、現在位置から中央（2048）の側へ 100 カウント（約 8.8°）動かし、元の位置に戻します。
 
 1. Test 1（`sts`）では、`SMS_STS::WritePosEx` で指令します。番地 44〜45 には 0 が入ります。速度は 400 steps/s、加速度は 50 です。
-2. Test 1 で目標に届かなかったときだけ、Test 2（`hls`）を行います。`HLSCL::WritePosEx` で指令し、番地 44〜45 には目標トルク 500 が入ります。速度は 8（HLS 系の単位で 400 steps/s）、加速度は 50 です。
+2. Test 1 で目標に届かなかったときだけ、Test 2（`hls`）を行います。`HLSCL::WritePosEx` で指令し、番地 44〜45 には目標電流 500 が入ります。速度は 8（HLS 系の単位で 400 steps/s）、加速度は 50 です。
 
-目標から 10 カウント（約 0.9°）以内に入ったら「到達」とします。20 ms ごとの位置と電流が、`trace,<試験名>,<時刻 ms>,<位置>,<電流>` の形で出力されます。
+目標から 10 カウント（約 0.9°）以内に入ったら「到達」とします。10 ms ごとの位置と電流が、`trace,<試験名>,<時刻 ms>,<位置>,<電流>` の形で出力されます。
 
-probe が書き込むのは番地 40〜47（トルクの有効化と位置の指令）だけです。EEPROM には書き込みません。EEPROM は、ID や通信速度など、電源を切っても残る設定の領域です。トルクの有効化の状態は、試験の後で元に戻します。
+開始位置から 300 カウント（約 26°）以上動いたとき、または位置の読み出しが 5 回続けて失敗したときは、すぐにトルクを切って試験を中止します（`SAFETY STOP`）。
+
+probe が書き込むのは番地 40〜47（トルクの有効化と位置の指令）だけです。EEPROM には書き込みません。EEPROM は、ID や通信速度など、電源を切っても残る設定の領域です。トルクの有効化の状態は、試験の後で元に戻します（安全停止のときは切ったままにします）。
 
 判定は次の表のとおりです。
 
-| Test 1（sts） | Test 2（hls） | 画面の表示 | 掃引に使う環境 |
+| Test 1（sts） | Test 2（hls） | 表示 | 掃引に使う環境 |
 |---|---|---|---|
-| 到達 | 行わない | `STS ok` | `m5stack-core2` |
-| 未到達 | 到達 | `HLS ok` | `m5stack-core2-hls` |
+| 到達 | 行わない | `STS ok` | `m5stack-core2` / `atoms3lite` |
+| 未到達 | 到達 | `HLS ok` | `m5stack-core2-hls` / `atoms3lite-hls` |
 | 動いたが未到達 | 動いたが未到達 | `partial` | trace を見て原因を調べる（速度の単位の違いなど） |
 | 動かない | 動かない | `no motion` | 電源、配線、MODE、TORQUE_LIMIT を確かめる |
+| — | — | `SAFETY STOP` | trace を見て原因を調べてから、もう一度試す |
 
-Test 1 で到達しても、STS 系だとは断定できません。HLS 系のサーボが、目標トルク 0 を「制限なし」として扱う可能性があるためです。この試験で分かるのは、どちらの形式の指令でこのコードが動くかです。
-
-Test 1 の到達時間からは、速度の単位を確かめられます。速度 400 steps/s、加速度 5000 steps/s² の解釈なら、100 カウントの移動にかかる時間は約 0.33 秒です（加速と減速を含む計算値）。これより大幅に短ければ、速度の単位が違います。
+Test 1 で到達しても、STS 系だとは断定できません。この試験で分かるのは、どちらの形式の指令でこのコードが動くかです。
 
 ### 5. 掃引を行う
 
-1. `src/main.cpp` の `ids` を、手順 2 で見つかった ID に書き換えます（現在は 41, 42, 43）。
-2. 通信速度が 1 Mbps でなければ、`Serial2.begin(1000000, ...)` の値も書き換えます。
-3. 手順 4 の判定に合う環境で書き込みます。
+サーボの ID は、ソースを書き換えずにビルド時に指定できます（既定は 41, 42, 43）。通信速度は `src/main.cpp` の `servo_baud`（1 Mbps）です。
 
-   ```sh
-   pio run -e m5stack-core2 -t upload      # STS ok の場合
-   pio run -e m5stack-core2-hls -t upload  # HLS ok の場合
-   ```
+```sh
+PLATFORMIO_BUILD_FLAGS="-DSERVO_IDS=1" pio run -e atoms3lite -t upload       # STS ok の場合
+PLATFORMIO_BUILD_FLAGS="-DSERVO_IDS=1" pio run -e atoms3lite-hls -t upload   # HLS ok の場合
+```
 
-   AtomS3 Lite では `atoms3lite` と `atoms3lite-hls` を使います。各角度の読みはシリアルに出力されます。
+Core2 では `m5stack-core2` と `m5stack-core2-hls` を使います。複数台なら `-DSERVO_IDS=1,2,3` のように並べます。
 
-4. 各角度（-180°、-90°、0°、90°、180°）の指令後に画面に出る読みを記録します。
+各角度（-180°、-90°、0°、90°、180°）の指令から 2 秒後に、位置、書き込みと読み出しの成否、状態バイト、電圧と温度の生の値がシリアルに出力されます。Core2 では画面にも角度が出ます。
 
-`m5stack-core2-hls` では、速度を 68（68 × 50 = 3400 steps/s、STS 用の設定と同じ値）、目標トルクを 500 にしています。目標トルクの単位は HD-1910-C001 では確かめられていません。
+速度は steps/s で指定します（3400）。HLS 形式では 50 で割った値（68）を送り、目標電流は 500 にします。
 
 複数台を同じバスにつなぐ場合は、先に 1 台ずつ ID を変えて、重複をなくします。ID の書き換えは EEPROM への書き込みなので、probe では行いません。FTServo の例（`examples/SMS_STS/ProgramEprom` など）か、FEETECH の FD ソフトを使います。
 
 ## 記録表
 
-| 項目 | 1 台目 | 2 台目 |
+制御ボードは AtomS3 Lite、IF 基板は PORT.A に接続、FTServo は 2.0.0 です。STS3215 は、手順と probe の判定を確かめるための比較に使いました。
+
+| 項目 | STS3215（比較） | HD-1910-C001 |
 |---|---|---|
-| 日付 | | |
-| サーボの識別（シリアル番号など） | | |
-| 電源電圧（実測） | | |
-| 通信速度 | | |
-| ID | | |
-| MODEL（番地 3〜4） | | |
-| MODE（番地 33） | | |
-| 番地 44〜45 の初期値 | | |
-| TORQUE_LIMIT（番地 48〜49） | | |
-| PRESENT_VOLTAGE（番地 62） | | |
-| Test 1 の結果（到達の有無、到達時間） | | |
-| Test 2 の結果 | | |
-| 判定 | | |
-| 掃引の結果（各角度の読み） | | |
-| FTServo の版（ビルド出力の `FTServo @`） | | |
+| 日付 | 2026-12-01 | 2026-12-01 |
+| サーボの識別（シリアル番号など） | 記録なし | 記録なし |
+| 電源電圧（実測） | 測っていない | 測っていない |
+| 通信速度 | 1 Mbps | 1 Mbps |
+| ID | 1 | 1 |
+| MODEL（番地 3〜4） | 777（LeRobot の表で STS3215 の値） | 7946（0x1F0A） |
+| 番地 7 | 0 | 253 |
+| MODE（番地 33） | 0 | 4 |
+| 番地 44〜45 の初期値 | 0 | 500（番地 28〜29 と同じ値） |
+| TORQUE_LIMIT（番地 48〜49） | 1000 | 1000 |
+| PRESENT_VOLTAGE（番地 62） | 62 | 62 |
+| Test 1 の結果 | 到達。100 カウントで 314 ms。一定速度の区間は約 401 steps/s | 到達。100 カウントで 242 ms。一定速度の区間はなく、ピークは約 670 steps/s |
+| Test 2 の結果 | 行わない | 行わない |
+| 判定 | `STS ok` | `STS ok`（モード 4 のまま） |
+| 掃引の結果 | 90° の移動は正確（差は最大 0.24°）。180° 以上の移動の後、約 2〜4.5 秒のあいだ書き込みと読み出しが応答なし。その直後の電圧の値は 46〜47 | 80 秒、32 回の指令で失敗なし。差は最大 0.15°。電圧の値は 61〜62 |
+
+掃引の読みは、整理前の換算（1 回転を 4095、中立を 2047 として計算）で記録したものです。
 
 ## 未確認の点
 
-- probe と HLS 用の掃引は、ビルドが通ることまで確かめました。実機ではまだ動かしていません。
-- HLS 系の速度の単位（50 steps/s）と目標トルクの単位（6.5 mA）は、FEETECH の例のコメントによるものです。HD-1910-C001 では確かめていません。
+- モード 4 の動き方は分かっていません。分かったのは、0〜4095 の位置指令が正しく効くことです。
+- HD-1910-C001 の速度の単位は確かめていません。指令 400 に対して約 670 steps/s まで加速しました。
+- STS3215 の通信の途切れの原因は特定していません。電源の電流不足を疑っています。
+- HLS 形式の掃引（`*-hls`）は、実機ではまだ動かしていません。
+- Core2 の環境は、M5Unified に移した後、ビルドだけを確かめました。実機では動かしていません。
 - 番地の名前は FTServo の定義によります。HD-1910-C001 の番地表は公開されていません。
 
 ## 出典
 
 - FEETECH wiki, HD-1910-C001: https://ftservo.github.io/ftservo-wiki/en/products/models/hd-1910-c001/main/
 - FEETECH wiki, HD-1910-C001 software: https://ftservo.github.io/ftservo-wiki/en/products/models/hd-1910-c001/software/
+- FEETECH wiki, HLS memory table: https://ftservo.github.io/ftservo-wiki/en/reference/parameter/memory-hls/
+- FEETECH wiki, STS memory table: https://ftservo.github.io/ftservo-wiki/en/reference/parameter/memory-sts/
 - FTServo_Arduino: https://github.com/ftservo/FTServo_Arduino
+- LeRobot, Feetech model number table: https://github.com/huggingface/lerobot/blob/297774fca4e3ad0aa34e7425fbf937111637e77b/src/lerobot/motors/feetech/tables.py
 - OpenELAB, Microduck Servo Choice: https://openelab.io/blogs/learn/microduck-servo-choice-feetech-hd-1910-c001-diy-biped
