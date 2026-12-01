@@ -8,14 +8,26 @@ const int tx_servo = 33;
 static const int ids[] = {41, 42, 43};
 
 const int cmd_max_sweep = 4095;
-unsigned short speed = 3400;
-unsigned char acc = 50;
+unsigned char acc = 50;  // 50 * 100 steps/s^2
+
+// Servo command layout. The default is the STS/SMS layout (SMS_STS class).
+// Build with -DSERVO_SERIES_HLS (env m5stack-core2-hls) for servos that need
+// the HLS layout (HLSCL class), where register 44 is the goal torque.
+// Use the probe environment (src/probe/probe.cpp) to find out which one works.
+#if defined(SERVO_SERIES_HLS)
+HLSCL st;
+// HLS speed unit is 50 steps/s (FEETECH HLSCL example comments: V=60 -> 43.92 rpm)
+unsigned short speed = 68;    // 68 * 50 = 3400 steps/s, same as the STS setting
+// Unit not confirmed for HD-1910-C001 (FEETECH HLSCL examples: 6.5 mA per unit)
+unsigned short torque = 500;
+#else
+SMS_STS st;
+unsigned short speed = 3400;  // steps/s
+#endif
 
 static const int n_servo = sizeof(ids) / sizeof(int);
 int angled_cmd[n_servo] = {0};
 double angled_deg[n_servo] = {0};
-
-SMS_STS st;
 
 s16 conv_deg_cmd(double deg){
   s16 cmd = (deg+180)*cmd_max_sweep/360.0;
@@ -55,7 +67,11 @@ void loop(){
 
     // Send angles
     for(int i=0; i<n_servo; i++){
+#if defined(SERVO_SERIES_HLS)
+      st.RegWritePosEx(ids[i], conv_deg_cmd(deg), speed, acc, torque);
+#else
       st.RegWritePosEx(ids[i], conv_deg_cmd(deg), speed, acc);
+#endif
     }
     st.RegWriteAction();
     delay(2000);
