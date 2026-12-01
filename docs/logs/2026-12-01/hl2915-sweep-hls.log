@@ -1,0 +1,43 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x28 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4204bd8e
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce3808,len:0x4bc
+load:0x403c9700,len:0xbd8
+load:0x403cc700,len:0x2a0c
+entry 0x403c98d0
+sweep: HLS command layout, 1 servo(s)
+[2221 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 123, temperature raw 32)
+[4724 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 123, temperature raw 32)
+[7226 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 123, temperature raw 33)
+[9727 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 34)
+[12229 ms] cmd 180 deg -> id1: 179.91 deg (status 0x00, voltage raw 124, temperature raw 34)
+[14731 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 124, temperature raw 35)
+[17233 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 123, temperature raw 35)
+[19735 ms] cmd 0 deg -> id1: -0.26 deg (status 0x00, voltage raw 123, temperature raw 36)
+[22237 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 36)
+[24738 ms] cmd 180 deg -> id1: 179.91 deg (status 0x00, voltage raw 123, temperature raw 36)
+[27240 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 123, temperature raw 36)
+[29742 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 124, temperature raw 37)
+[32244 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 123, temperature raw 37)
+[34745 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 37)
+[37247 ms] cmd 180 deg -> id1: 179.91 deg (status 0x00, voltage raw 123, temperature raw 37)
+[39749 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 123, temperature raw 38)
+[42251 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 124, temperature raw 38)
+[44753 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 124, temperature raw 38)
+[47254 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 38)
+[49756 ms] cmd 180 deg -> id1: 179.91 deg (status 0x00, voltage raw 123, temperature raw 38)
+[52258 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 123, temperature raw 39)
+[54760 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 124, temperature raw 39)
+[57262 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 123, temperature raw 39)
+[59763 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 39)
+[62265 ms] cmd 180 deg -> id1: 179.91 deg (status 0x00, voltage raw 123, temperature raw 39)
+[64767 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 124, temperature raw 39)
+[67268 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 123, temperature raw 40)
+[69770 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 123, temperature raw 40)
+[72272 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 40)
+[74773 ms] cmd 180 deg -> id1: 179.82 deg (status 0x00, voltage raw 123, temperature raw 40)
+[77275 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 123, temperature raw 40)
+[79778 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 123, temperature raw 41)

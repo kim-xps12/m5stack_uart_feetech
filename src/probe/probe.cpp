@@ -212,9 +212,11 @@ struct TraceResult {
   bool aborted;           // safety stop: torque was disabled
 };
 
-// Records position and current until the target is reached (plus trace_settle)
-// or until trace_timeout. Prints one CSV line per sample: trace,label,t_ms,pos,current
-TraceResult trace(uint8_t id, int start, int target, const char *label) {
+// Records position and current until the target is reached (plus trace_settle,
+// and at least min_ms) or until trace_timeout. Prints one CSV line per sample:
+// trace,label,t_ms,pos,current
+TraceResult trace(uint8_t id, int start, int target, const char *label,
+                  unsigned long min_ms = 0) {
   TraceResult r = {false, 0, -1, 0, 0, false, false};
   int read_errors_in_row = 0;
   unsigned long t0 = millis();
@@ -251,7 +253,7 @@ TraceResult trace(uint8_t id, int start, int target, const char *label) {
                                                : "position could not be read");
       break;
     }
-    if (r.reached && t >= r.t_reach + trace_settle) {
+    if (r.reached && t >= r.t_reach + trace_settle && t >= min_ms) {
       break;
     }
     if (t >= trace_timeout) {
@@ -283,16 +285,13 @@ void print_command_registers(uint8_t id, const char *label) {
                 label, m[0], m[1], sm16_at(m, 2), u16_at(m, 4), sm16_at(m, 6), u16_at(m, 8));
 }
 
-void motion_test(BusServo &s) {
-  Serial.println();
-  Serial.printf("== motion test: id %d at %lu bps ==\n", s.id, (unsigned long)s.baud);
-  set_baud(s.baud);
-
+// Returns true when the servo is in a mode where position commands are tested.
+bool check_test_mode(BusServo &s) {
   int mode = sts.readByte(s.id, SMS_STS_MODE);
   if (sts.getLastError()) {
     Serial.println("abort: cannot read MODE (33)");
     strcpy(s.result, "read err");
-    return;
+    return false;
   }
   // Mode 0 is the position mode. Mode 4 is not described for any model, but the
   // FEETECH STS/HLS memory tables say register 25 (integral limit) is "effective
@@ -302,10 +301,85 @@ void motion_test(BusServo &s) {
   if (mode != 0 && mode != 4) {
     Serial.printf("skip: MODE=%d, the test runs only in modes 0 and 4\n", mode);
     snprintf(s.result, sizeof(s.result), "skip mode=%d", mode);
-    return;
+    return false;
   }
   if (mode == 4) {
     Serial.println("note: MODE=4 (undocumented custom position mode); safety stop is active");
+  }
+  return true;
+}
+
+// Hold test: sends the present position as the goal (STS-style, then HLS-style
+// if the servo stayed still) and records for hold_observe ms. A servo that takes
+// the goal as an absolute single-turn position does not move. Movement shows
+// that it reads the goal differently (multi-turn offset, relative move, ...).
+const unsigned long hold_observe = 1500;  // ms
+
+void hold_test(BusServo &s) {
+  Serial.println();
+  Serial.printf("== hold test (goal = present position): id %d at %lu bps ==\n", s.id,
+                (unsigned long)s.baud);
+  set_baud(s.baud);
+  if (!check_test_mode(s)) {
+    return;
+  }
+  int p0 = sts.ReadPos(s.id);
+  if (sts.getLastError()) {
+    Serial.println("abort: cannot read PRESENT_POSITION (56-57)");
+    strcpy(s.result, "read err");
+    return;
+  }
+  int torque_before = sts.readByte(s.id, SMS_STS_TORQUE_ENABLE);
+  bool torque_read_ok = !sts.getLastError();
+
+  sts.EnableTorque(s.id, 1);
+  delay(10);
+
+  sts.WritePosEx(s.id, p0, sts_speed, test_acc);
+  print_command_registers(s.id, "sts-hold");
+  TraceResult r1 = trace(s.id, p0, p0, "sts-hold", hold_observe);
+  print_trace_result("sts-hold", p0, p0, r1);
+
+  TraceResult r2 = {false, 0, -1, 0, 0, false, false};
+  bool ran_hls = false;
+  if (!r1.aborted && r1.max_move <= reach_tolerance) {
+    ran_hls = true;
+    int p1 = sts.ReadPos(s.id);
+    if (!sts.getLastError()) {
+      hls.WritePosEx(s.id, p1, hls_speed, test_acc, hls_goal_current);
+      print_command_registers(s.id, "hls-hold");
+      r2 = trace(s.id, p1, p1, "hls-hold", hold_observe);
+      print_trace_result("hls-hold", p1, p1, r2);
+    }
+  }
+
+  bool aborted = r1.aborted || r2.aborted;
+  if (!aborted && torque_read_ok && (torque_before == 0 || torque_before == 1)) {
+    sts.EnableTorque(s.id, torque_before);
+  }
+
+  Serial.print("verdict (hold): ");
+  if (aborted) {
+    Serial.println("SAFETY STOP: the servo moved away from its present position -> the goal is not read as the present single-turn position");
+    strcpy(s.result, "hold: STOP");
+  } else if (r1.max_move > reach_tolerance || r2.max_move > reach_tolerance) {
+    Serial.println("the servo moved but less than runaway_limit -> check the trace lines");
+    strcpy(s.result, "hold: moved");
+  } else {
+    Serial.printf("no motion with the STS-style%s command\n", ran_hls ? " and HLS-style" : "");
+    strcpy(s.result, "hold: still");
+  }
+}
+
+// hls_only: skip Test 1 (STS-style) and run only the HLS-style command. Used for
+// servos where the STS-style command (goal current 0 on HLS firmware) overshoots.
+void motion_test(BusServo &s, bool hls_only = false) {
+  Serial.println();
+  Serial.printf("== motion test%s: id %d at %lu bps ==\n", hls_only ? " (HLS-style only)" : "",
+                s.id, (unsigned long)s.baud);
+  set_baud(s.baud);
+  if (!check_test_mode(s)) {
+    return;
   }
   int p0 = sts.ReadPos(s.id);
   if (sts.getLastError()) {
@@ -321,10 +395,13 @@ void motion_test(BusServo &s) {
   delay(10);
 
   // Test 1: STS-style command (SMS_STS::WritePosEx writes 0 to register 44-45)
-  sts.WritePosEx(s.id, target, sts_speed, test_acc);
-  print_command_registers(s.id, "sts");
-  TraceResult r1 = trace(s.id, p0, target, "sts");
-  print_trace_result("sts", p0, target, r1);
+  TraceResult r1 = {false, 0, -1, 0, 0, false, false};
+  if (!hls_only) {
+    sts.WritePosEx(s.id, target, sts_speed, test_acc);
+    print_command_registers(s.id, "sts");
+    r1 = trace(s.id, p0, target, "sts");
+    print_trace_result("sts", p0, target, r1);
+  }
 
   TraceResult r2 = {false, 0, -1, 0, 0, false, false};
   TraceResult back = {false, 0, -1, 0, 0, false, false};
@@ -364,6 +441,9 @@ void motion_test(BusServo &s) {
   } else if (r1.reached) {
     Serial.println("the STS-style command reached the target -> use env m5stack-core2 / atoms3lite");
     strcpy(s.result, "STS ok");
+  } else if (hls_only && r2.reached) {
+    Serial.println("the HLS-style command reached the target (STS-style not tested) -> use env m5stack-core2-hls / atoms3lite-hls");
+    strcpy(s.result, "HLS ok");
   } else if (ran_hls && r2.reached) {
     Serial.println("only the HLS-style command reached the target -> use env m5stack-core2-hls / atoms3lite-hls");
     strcpy(s.result, "HLS ok");
@@ -391,16 +471,28 @@ void scan_and_dump() {
   draw_screen(status);
 }
 
-void run_motion_tests() {
+void run_motion_tests(bool hls_only = false) {
   if (n_found == 0) {
     Serial.println("no servo to test (scan first)");
     return;
   }
   draw_screen("motion test...");
   for (int i = 0; i < n_found; i++) {
-    motion_test(found[i]);
+    motion_test(found[i], hls_only);
   }
   draw_screen("motion test done");
+}
+
+void run_hold_tests() {
+  if (n_found == 0) {
+    Serial.println("no servo to test (scan first)");
+    return;
+  }
+  draw_screen("hold test...");
+  for (int i = 0; i < n_found; i++) {
+    hold_test(found[i]);
+  }
+  draw_screen("hold test done");
 }
 
 void setup() {
@@ -410,8 +502,10 @@ void setup() {
   hls.pSerial = &Serial2;
 
   Serial.println();
-  Serial.printf("HD-1910-C001 probe. Servo UART: RX=G%d TX=G%d\n", servo_rx_pin, servo_tx_pin);
-  Serial.println("Commands: button A or 'm' = motion test, button B or 's' = rescan");
+  Serial.printf("FEETECH servo probe. Servo UART: RX=G%d TX=G%d\n", servo_rx_pin, servo_tx_pin);
+  Serial.println("Commands: button A or 'm' = motion test, button B or 's' = rescan,");
+  Serial.println("          'h' = hold test (goal = present position),");
+  Serial.println("          'n' = motion test with the HLS-style command only");
   scan_and_dump();
 }
 
@@ -422,6 +516,10 @@ void loop() {
     run_motion_tests();
   } else if (M5.BtnB.wasPressed() || key == 's') {
     scan_and_dump();
+  } else if (key == 'h') {
+    run_hold_tests();
+  } else if (key == 'n') {
+    run_motion_tests(true);
   }
   delay(10);
 }

@@ -1,0 +1,341 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x28 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4204cb36
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce3808,len:0x4bc
+load:0x403c9700,len:0xbd8
+load:0x403cc700,len:0x2a0c
+entry 0x403c98d0
+
+FEETECH servo probe. Servo UART: RX=G2 TX=G1
+Commands: button A or 'm' = motion test, button B or 's' = rescan,
+          'h' = hold test (goal = present position)
+
+== scan: ping IDs 0-253 at each baud rate ==
+reply: baud=1000000 id=1
+scan done: 1 servo(s) found
+
+== registers: id 1 at 1000000 bps ==
+addr: +0 +1 +2 +3 +4 +5 +6 +7 +8 +9
+   0: 03 2D 00 0A 1B 01 00 FD 01 00
+  10: 00 00 00 50 A0 28 E8 03 34 0D
+  20: 00 20 20 00 08 00 00 00 C2 01
+  30: 01 00 00 00 32 0A FF 3C C8 14
+  40: 00 32 B7 06 00 00 90 01 E8 03
+  50: 20 20 00 00 00 01 DE 07 00 00
+  60: 00 00 7B 1F 00 00 00 DE 07 03
+  70: 00
+decoded (names from FTServo SMS_STS.h / HLSCL.h):
+  MODEL (3-4)                                  6922
+  ID (5)                                       1
+  BAUD_RATE (6)                                0
+  addr 7 (HLS: SECOND_ID)                      253
+  MIN_ANGLE_LIMIT (9-10)                       0
+  MAX_ANGLE_LIMIT (11-12)                      0
+  CW_DEAD (26)                                 0
+  CCW_DEAD (27)                                0
+  OFS (31-32), raw                             0
+  MODE (33)                                    0
+  TORQUE_ENABLE (40)                           0
+  ACC (41)                                     50
+  GOAL_POSITION (42-43)                        1719
+  addr 44-45 (STS: GOAL_TIME, HLS: GOAL_TORQUE) 0
+  GOAL_SPEED (46-47)                           400
+  TORQUE_LIMIT (48-49)                         1000
+  LOCK (55)                                    1
+  PRESENT_POSITION (56-57)                     2014
+  PRESENT_SPEED (58-59)                        0
+  PRESENT_LOAD (60-61)                         0
+  PRESENT_VOLTAGE (62), raw                    123
+  PRESENT_TEMPERATURE (63), raw                31
+  MOVING (66)                                  0
+  PRESENT_CURRENT (69-70), raw                 3
+
+>>> sending 'h' at 24.5 s
+
+== hold test (goal = present position): id 1 at 1000000 bps ==
+[sts-hold] registers 40-49: torque_enable=1 acc=50 goal_pos=2014 addr44=0 goal_speed=400 torque_limit=1000
+trace,sts-hold,0,2014,0
+trace,sts-hold,11,2014,0
+trace,sts-hold,22,2014,0
+trace,sts-hold,33,2014,-1
+trace,sts-hold,44,2014,0
+trace,sts-hold,55,2014,0
+trace,sts-hold,66,2014,0
+trace,sts-hold,77,2014,-1
+trace,sts-hold,88,2014,0
+trace,sts-hold,99,2014,0
+trace,sts-hold,110,2014,0
+trace,sts-hold,121,2014,0
+trace,sts-hold,132,2014,0
+trace,sts-hold,143,2014,1
+trace,sts-hold,154,2014,0
+trace,sts-hold,165,2014,0
+trace,sts-hold,176,2014,0
+trace,sts-hold,187,2014,0
+trace,sts-hold,198,2014,0
+trace,sts-hold,209,2014,0
+trace,sts-hold,220,2014,0
+trace,sts-hold,231,2014,-1
+trace,sts-hold,242,2014,0
+trace,sts-hold,253,2014,0
+trace,sts-hold,264,2014,0
+trace,sts-hold,275,2014,0
+trace,sts-hold,286,2014,0
+trace,sts-hold,297,2014,0
+trace,sts-hold,308,2014,0
+trace,sts-hold,319,2014,0
+trace,sts-hold,330,2014,-1
+trace,sts-hold,341,2014,0
+trace,sts-hold,352,2014,0
+trace,sts-hold,363,2014,0
+trace,sts-hold,374,2014,-1
+trace,sts-hold,385,2014,0
+trace,sts-hold,396,2014,0
+trace,sts-hold,407,2014,0
+trace,sts-hold,418,2014,0
+trace,sts-hold,429,2014,0
+trace,sts-hold,440,2014,-1
+trace,sts-hold,451,2014,0
+trace,sts-hold,462,2014,0
+trace,sts-hold,473,2014,0
+trace,sts-hold,484,2014,0
+trace,sts-hold,495,2014,0
+trace,sts-hold,506,2014,0
+trace,sts-hold,517,2014,0
+trace,sts-hold,528,2014,0
+trace,sts-hold,539,2014,0
+trace,sts-hold,550,2014,-1
+trace,sts-hold,561,2014,0
+trace,sts-hold,572,2014,0
+trace,sts-hold,583,2014,0
+trace,sts-hold,594,2014,-1
+trace,sts-hold,605,2014,0
+trace,sts-hold,616,2014,0
+trace,sts-hold,627,2014,0
+trace,sts-hold,638,2014,1
+trace,sts-hold,649,2014,0
+trace,sts-hold,660,2014,0
+trace,sts-hold,671,2014,0
+trace,sts-hold,682,2014,0
+trace,sts-hold,693,2014,0
+trace,sts-hold,704,2014,-1
+trace,sts-hold,715,2014,0
+trace,sts-hold,726,2014,0
+trace,sts-hold,737,2014,0
+trace,sts-hold,748,2014,0
+trace,sts-hold,759,2014,0
+trace,sts-hold,770,2014,0
+trace,sts-hold,781,2014,0
+trace,sts-hold,792,2014,0
+trace,sts-hold,803,2014,0
+trace,sts-hold,814,2014,0
+trace,sts-hold,825,2014,-1
+trace,sts-hold,836,2014,0
+trace,sts-hold,847,2014,0
+trace,sts-hold,858,2014,0
+trace,sts-hold,869,2014,0
+trace,sts-hold,880,2014,0
+trace,sts-hold,891,2014,-1
+trace,sts-hold,902,2014,0
+trace,sts-hold,913,2014,0
+trace,sts-hold,924,2014,-1
+trace,sts-hold,935,2014,0
+trace,sts-hold,946,2014,0
+trace,sts-hold,957,2014,0
+trace,sts-hold,968,2014,0
+trace,sts-hold,979,2014,0
+trace,sts-hold,990,2014,1
+trace,sts-hold,1001,2014,0
+trace,sts-hold,1012,2014,0
+trace,sts-hold,1023,2014,0
+trace,sts-hold,1034,2014,0
+trace,sts-hold,1045,2014,0
+trace,sts-hold,1056,2014,0
+trace,sts-hold,1067,2014,0
+trace,sts-hold,1078,2014,0
+trace,sts-hold,1089,2014,0
+trace,sts-hold,1100,2014,0
+trace,sts-hold,1111,2014,0
+trace,sts-hold,1122,2014,0
+trace,sts-hold,1133,2014,0
+trace,sts-hold,1144,2014,0
+trace,sts-hold,1155,2014,-1
+trace,sts-hold,1166,2014,0
+trace,sts-hold,1177,2014,0
+trace,sts-hold,1188,2014,0
+trace,sts-hold,1199,2014,0
+trace,sts-hold,1210,2014,0
+trace,sts-hold,1221,2014,0
+trace,sts-hold,1232,2014,0
+trace,sts-hold,1243,2014,0
+trace,sts-hold,1254,2014,0
+trace,sts-hold,1265,2014,0
+trace,sts-hold,1276,2014,0
+trace,sts-hold,1287,2014,0
+trace,sts-hold,1298,2014,0
+trace,sts-hold,1309,2014,-1
+trace,sts-hold,1320,2014,0
+trace,sts-hold,1331,2014,0
+trace,sts-hold,1342,2014,0
+trace,sts-hold,1353,2014,0
+trace,sts-hold,1364,2014,-1
+trace,sts-hold,1375,2014,0
+trace,sts-hold,1386,2014,0
+trace,sts-hold,1397,2014,0
+trace,sts-hold,1408,2014,0
+trace,sts-hold,1419,2014,0
+trace,sts-hold,1430,2014,0
+trace,sts-hold,1441,2014,-1
+trace,sts-hold,1452,2014,0
+trace,sts-hold,1463,2014,0
+trace,sts-hold,1474,2014,0
+trace,sts-hold,1485,2014,0
+trace,sts-hold,1496,2014,0
+trace,sts-hold,1507,2014,0
+[sts-hold] start=2014 target=2014 final=2014 reached=yes t_reach=0 ms (0 counts in 0 ms, including acceleration) max_move=0 max|current|=1
+[hls-hold] registers 40-49: torque_enable=1 acc=50 goal_pos=2014 addr44=500 goal_speed=8 torque_limit=1000
+trace,hls-hold,0,2014,0
+trace,hls-hold,11,2014,0
+trace,hls-hold,22,2014,0
+trace,hls-hold,33,2014,0
+trace,hls-hold,44,2014,0
+trace,hls-hold,55,2014,1
+trace,hls-hold,66,2014,0
+trace,hls-hold,77,2014,0
+trace,hls-hold,88,2014,1
+trace,hls-hold,99,2014,1
+trace,hls-hold,110,2014,0
+trace,hls-hold,121,2014,0
+trace,hls-hold,132,2014,0
+trace,hls-hold,143,2014,0
+trace,hls-hold,154,2014,0
+trace,hls-hold,165,2014,0
+trace,hls-hold,176,2014,0
+trace,hls-hold,187,2014,1
+trace,hls-hold,198,2014,1
+trace,hls-hold,209,2014,0
+trace,hls-hold,220,2014,0
+trace,hls-hold,231,2014,0
+trace,hls-hold,242,2014,-1
+trace,hls-hold,253,2014,0
+trace,hls-hold,264,2014,0
+trace,hls-hold,275,2014,0
+trace,hls-hold,286,2014,0
+trace,hls-hold,297,2014,0
+trace,hls-hold,308,2014,-1
+trace,hls-hold,319,2014,0
+trace,hls-hold,330,2014,0
+trace,hls-hold,341,2014,0
+trace,hls-hold,352,2014,0
+trace,hls-hold,363,2014,0
+trace,hls-hold,374,2014,0
+trace,hls-hold,385,2014,0
+trace,hls-hold,396,2014,0
+trace,hls-hold,407,2014,0
+trace,hls-hold,418,2014,0
+trace,hls-hold,429,2014,0
+trace,hls-hold,440,2014,0
+trace,hls-hold,451,2014,0
+trace,hls-hold,462,2014,0
+trace,hls-hold,473,2014,0
+trace,hls-hold,484,2014,0
+trace,hls-hold,495,2014,0
+trace,hls-hold,506,2014,0
+trace,hls-hold,517,2014,0
+trace,hls-hold,528,2014,0
+trace,hls-hold,539,2014,0
+trace,hls-hold,550,2014,0
+trace,hls-hold,561,2014,0
+trace,hls-hold,572,2014,0
+trace,hls-hold,583,2014,0
+trace,hls-hold,594,2014,0
+trace,hls-hold,605,2014,0
+trace,hls-hold,616,2014,0
+trace,hls-hold,627,2014,0
+trace,hls-hold,638,2014,0
+trace,hls-hold,649,2014,0
+trace,hls-hold,660,2014,0
+trace,hls-hold,671,2014,0
+trace,hls-hold,682,2014,0
+trace,hls-hold,693,2014,0
+trace,hls-hold,704,2014,0
+trace,hls-hold,715,2014,0
+trace,hls-hold,726,2014,-1
+trace,hls-hold,737,2014,0
+trace,hls-hold,748,2014,0
+trace,hls-hold,759,2014,0
+trace,hls-hold,770,2014,0
+trace,hls-hold,781,2014,0
+trace,hls-hold,792,2014,0
+trace,hls-hold,803,2014,0
+trace,hls-hold,814,2014,0
+trace,hls-hold,825,2014,0
+trace,hls-hold,836,2014,1
+trace,hls-hold,847,2014,0
+trace,hls-hold,858,2014,0
+trace,hls-hold,869,2014,0
+trace,hls-hold,880,2014,0
+trace,hls-hold,891,2014,0
+trace,hls-hold,902,2014,0
+trace,hls-hold,913,2014,0
+trace,hls-hold,924,2014,0
+trace,hls-hold,935,2014,0
+trace,hls-hold,946,2014,-1
+trace,hls-hold,957,2014,0
+trace,hls-hold,968,2014,0
+trace,hls-hold,979,2014,0
+trace,hls-hold,990,2014,0
+trace,hls-hold,1001,2014,0
+trace,hls-hold,1012,2014,0
+trace,hls-hold,1023,2014,0
+trace,hls-hold,1034,2014,0
+trace,hls-hold,1045,2014,0
+trace,hls-hold,1056,2014,0
+trace,hls-hold,1067,2014,1
+trace,hls-hold,1078,2014,0
+trace,hls-hold,1089,2014,0
+trace,hls-hold,1100,2014,-1
+trace,hls-hold,1111,2014,0
+trace,hls-hold,1122,2014,0
+trace,hls-hold,1133,2014,0
+trace,hls-hold,1144,2014,1
+trace,hls-hold,1155,2014,0
+trace,hls-hold,1166,2014,0
+trace,hls-hold,1177,2014,0
+trace,hls-hold,1188,2014,0
+trace,hls-hold,1199,2014,0
+trace,hls-hold,1210,2014,0
+trace,hls-hold,1221,2014,0
+trace,hls-hold,1232,2014,0
+trace,hls-hold,1243,2014,-1
+trace,hls-hold,1254,2014,0
+trace,hls-hold,1265,2014,0
+trace,hls-hold,1276,2014,0
+trace,hls-hold,1287,2014,0
+trace,hls-hold,1298,2014,0
+trace,hls-hold,1309,2014,0
+trace,hls-hold,1320,2014,1
+trace,hls-hold,1331,2014,0
+trace,hls-hold,1342,2014,0
+trace,hls-hold,1353,2014,0
+trace,hls-hold,1364,2014,0
+trace,hls-hold,1375,2014,0
+trace,hls-hold,1386,2014,0
+trace,hls-hold,1397,2014,0
+trace,hls-hold,1408,2014,0
+trace,hls-hold,1419,2014,0
+trace,hls-hold,1430,2014,0
+trace,hls-hold,1441,2014,0
+trace,hls-hold,1452,2014,0
+trace,hls-hold,1463,2014,0
+trace,hls-hold,1474,2014,0
+trace,hls-hold,1485,2014,-1
+trace,hls-hold,1496,2014,0
+trace,hls-hold,1507,2014,0
+[hls-hold] start=2014 target=2014 final=2014 reached=yes t_reach=0 ms (0 counts in 0 ms, including acceleration) max_move=0 max|current|=1
+verdict (hold): no motion with the STS-style and HLS-style command
+
+[end 28.8 s, sent=True, done=True]

@@ -6,7 +6,13 @@ Drives FEETECH serial bus servos from an M5Stack Core2 or M5Stack AtomS3 Lite th
 - `src/probe/probe.cpp`: probe. Finds servos on the bus, dumps their registers, and tests which command layout moves them.
 - `src/servo_board.h`: settings shared by both (pins, M5Unified setup, position units, STS/HLS command layout).
 
-Tested with STS3215 and HD-1910-C001. Results: [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) (Japanese).
+Tested on AtomS3 Lite (results in Japanese, raw logs in `docs/logs/`):
+
+| Servo | Supply | Command layout | Notes |
+|---|---|---|---|
+| STS3215 | about 6.2 V | STS | Communication drops after moves of 180 deg or more (cause not identified). [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
+| HD-1910-C001 | about 6.2 V | STS | Reads mode 4 (undocumented). [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
+| HL-2915 | 12 V | HLS | The STS layout overshoots the target. [docs/hl2915-12v-experiment.md](docs/hl2915-12v-experiment.md) |
 
 ## Installation
 
@@ -43,7 +49,17 @@ Both use the same Grove pin positions (RX = SDA position, TX = SCL position).
 
 The STS and HLS layouts differ in register 44-45 (STS: goal time, HLS: goal current) and in the speed unit (STS: 1 step/s, HLS: 50 steps/s).
 Run the probe first when the layout of a servo is not documented.
-HD-1910-C001 moves with the STS layout.
+
+Probe commands (serial monitor; button A = `m`, button B = `s`):
+
+| Key | Test |
+|---|---|
+| `s` | Rescan the bus and dump registers 0-70 |
+| `m` | Move 100 counts and back, STS layout first, then HLS layout if the target was not reached |
+| `n` | Same, HLS layout only |
+| `h` | Send the present position as the goal (STS, then HLS) and check that the servo stays still |
+
+The probe disables torque when a servo moves more than 300 counts from the start of a test step.
 
 AtomS3 Lite has no display: all results go to the USB serial port.
 
