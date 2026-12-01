@@ -4,15 +4,30 @@ Drives FEETECH serial bus servos from an M5Stack Core2 or M5Stack AtomS3 Lite th
 
 - `src/main.cpp`: sweep demo. Moves every servo from -180 to +180 deg in 90 deg steps and reports the position read back.
 - `src/probe/probe.cpp`: probe. Finds servos on the bus, dumps their registers, and tests which command layout moves them.
-- `src/servo_board.h`: settings shared by both (pins, M5Unified setup, position units, STS/HLS command layout).
+- `src/servo_board.h`: settings shared by both (pins, M5Unified setup, position units, STS/HLS command layouts, tested models).
 
-Tested on AtomS3 Lite (results in Japanese, raw logs in `docs/logs/`):
+## Servo Models
 
-| Servo | Supply | Command layout | Notes |
+FEETECH servos take the position command in one of two layouts:
+
+| Layout | Class (FTServo) | Register 44-45 | Speed unit |
 |---|---|---|---|
-| STS3215 | about 6.2 V | STS | Communication drops after moves of 180 deg or more (cause not identified). [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
-| HD-1910-C001 | about 6.2 V | STS | Reads mode 4 (undocumented). [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
-| HL-2915 | 12 V | HLS | The STS layout overshoots the target. [docs/hl2915-12v-experiment.md](docs/hl2915-12v-experiment.md) |
+| STS | `SMS_STS` | goal time (written as 0) | 1 step/s |
+| HLS | `HLSCL` | goal current (6.5 mA) | 50 steps/s |
+
+The sweep reads MODEL (registers 3-4) of each servo at start-up and sends the command in the layout listed in `known_models` (`src/servo_board.h`).
+It does not move a servo whose model is not listed, because a wrong layout can make the servo overshoot without stopping.
+To add a model, run the probe: after the motion test it prints the line to add.
+
+Models in `known_models`, tested on AtomS3 Lite (results in Japanese, raw logs in `docs/logs/`):
+
+| Servo | MODEL | Supply | Layout | Notes |
+|---|---|---|---|---|
+| STS3215 | 777 | about 6.2 V | STS | Communication drops after moves of 180 deg or more (cause not identified). [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
+| HD-1910-C001 | 7946 | about 6.2 V | STS | Reads mode 4 (undocumented). Not tested with the HLS layout. [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
+| HL-2915 | 6922 | 12 V | HLS | The STS layout overshoots the target. [docs/hl2915-12v-experiment.md](docs/hl2915-12v-experiment.md) |
+
+The supply voltage is not set by the code. HD-1910-C001 accepts 5-8.4 V and HL-2915 9-12.6 V (FEETECH wiki).
 
 ## Installation
 
@@ -40,15 +55,12 @@ Both use the same Grove pin positions (RX = SDA position, TX = SCL position).
 
 | Environment | Board | Program |
 |---|---|---|
-| `m5stack-core2` (default) | Core2 | Sweep, STS/SMS command layout (`SMS_STS` class) |
-| `m5stack-core2-hls` | Core2 | Sweep, HLS command layout (`HLSCL` class) |
+| `m5stack-core2` (default) | Core2 | Sweep |
 | `m5stack-core2-probe` | Core2 | Probe |
-| `atoms3lite` | AtomS3 Lite | Sweep, STS/SMS |
-| `atoms3lite-hls` | AtomS3 Lite | Sweep, HLS |
+| `atoms3lite` | AtomS3 Lite | Sweep |
 | `atoms3lite-probe` | AtomS3 Lite | Probe |
 
-The STS and HLS layouts differ in register 44-45 (STS: goal time, HLS: goal current) and in the speed unit (STS: 1 step/s, HLS: 50 steps/s).
-Run the probe first when the layout of a servo is not documented.
+Run the probe first when a servo model is not in `known_models`.
 
 Probe commands (serial monitor; button A = `m`, button B = `s`):
 
@@ -71,7 +83,7 @@ pio run -e atoms3lite-probe -t upload      # probe on AtomS3 Lite
 pio device monitor                         # serial output (115200 bps)
 ```
 
-The sweep uses servo IDs 41, 42 and 43 by default. Set other IDs at build time:
+The sweep uses servo IDs 41, 42 and 43 by default. The layout is chosen per servo, so servos of different models can share the bus (not tested yet). Set other IDs at build time:
 
 ```sh
 PLATFORMIO_BUILD_FLAGS="-DSERVO_IDS=1" pio run -e atoms3lite -t upload

@@ -1,12 +1,14 @@
-// Probe for FEETECH bus servos whose command layout is not documented
-// (written for HD-1910-C001).
+// Probe for FEETECH bus servos whose command layout (STS or HLS) is not documented.
+// Used for HD-1910-C001 and HL-2915 (docs/).
 //
 // 1. Scans the bus at each baud rate and pings IDs 0-253.
-// 2. Dumps registers 0-70 of every servo found.
+// 2. Dumps registers 0-70 of every servo found and shows whether its MODEL is in
+//    known_models (src/servo_board.h), the table the sweep uses.
 // 3. On button A (or 'm' on the serial monitor), moves each servo by
 //    test_step counts towards the centre and back, first with an STS-style
 //    command (register 44 = 0, SMS_STS class) and, if that does not reach the
 //    target, with an HLS-style command (register 44 = goal current, HLSCL class).
+//    For a model that is not in known_models, it prints the line to add there.
 //
 // The probe writes only registers 40-47 (torque enable and the position
 // command). It never unlocks or writes the EEPROM (ID, baud rate, limits).
@@ -14,7 +16,7 @@
 
 #include "../servo_board.h"
 
-// HD-1910-C001: 38400 bps to 1 Mbps (FEETECH wiki)
+// 38400 bps to 1 Mbps: the range of HD-1910-C001 (FEETECH wiki)
 const uint32_t bauds[] = {1000000, 500000, 250000, 128000, 115200, 76800, 57600, 38400};
 const int n_bauds = sizeof(bauds) / sizeof(bauds[0]);
 
@@ -42,6 +44,7 @@ const int read_chunk = 8;
 struct BusServo {
   uint32_t baud;
   uint8_t id;
+  int model;  // MODEL (registers 3-4), -1 until read
   char result[16];
 };
 
@@ -50,8 +53,8 @@ BusServo found[max_found];
 int n_found = 0;
 bool echo_detected = false;
 
-// Both classes share the same serial port and differ only in how they fill
-// registers 41-47 in WritePosEx.
+// Both classes share the servo UART and differ only in how they fill
+// registers 41-47 in WritePosEx (servo_board.h).
 SMS_STS sts;
 HLSCL hls;
 
@@ -64,7 +67,7 @@ void set_baud(uint32_t baud) {
   if (current_baud != 0) {
     Serial2.end();
   }
-  servo_serial_begin(baud);
+  servo_serial_begin(baud, sts, hls);
   current_baud = baud;
   delay(20);
 }
@@ -72,7 +75,7 @@ void set_baud(uint32_t baud) {
 void draw_screen(const char *status) {
   M5.Display.fillScreen(TFT_BLACK);
   M5.Display.setCursor(0, 0);
-  M5.Display.println("HD-1910 probe");
+  M5.Display.println("FEETECH probe");
   M5.Display.println(status);
   for (int i = 0; i < n_found; i++) {
     M5.Display.printf("id%d %lu %s\n", found[i].id, (unsigned long)found[i].baud, found[i].result);
@@ -107,6 +110,7 @@ void scan_bus() {
       if (n_found < max_found) {
         found[n_found].baud = bauds[b];
         found[n_found].id = id;
+        found[n_found].model = -1;
         strcpy(found[n_found].result, "-");
         n_found++;
       }
@@ -146,7 +150,7 @@ void print_field(const bool *ok, int addr, int len, const char *name, int value)
   }
 }
 
-void dump_registers(const BusServo &s) {
+void dump_registers(BusServo &s) {
   uint8_t mem[dump_len] = {0};
   bool ok[dump_len] = {false};
   set_baud(s.baud);
@@ -175,6 +179,18 @@ void dump_registers(const BusServo &s) {
 
   Serial.println("decoded (names from FTServo SMS_STS.h / HLSCL.h):");
   print_field(ok, 3, 2, "MODEL (3-4)", u16_at(mem, 3));
+  if (ok[3] && ok[4]) {
+    s.model = u16_at(mem, 3);
+    const ServoModel *m = find_model(s.model);
+    if (!m) {
+      Serial.println("    -> not in known_models (src/servo_board.h): the sweep does not move it");
+    } else if (m->layout == Layout::HLS) {
+      Serial.printf("    -> known_models: %s, HLS layout. 'm' sends the STS layout first and may "
+                    "overshoot; 'n' skips it\n", m->name);
+    } else {
+      Serial.printf("    -> known_models: %s, %s layout\n", m->name, layout_name(m->layout));
+    }
+  }
   print_field(ok, 5, 1, "ID (5)", mem[5]);
   print_field(ok, 6, 1, "BAUD_RATE (6)", mem[6]);
   print_field(ok, 7, 1, "addr 7 (HLS: SECOND_ID)", mem[7]);
@@ -371,8 +387,30 @@ void hold_test(BusServo &s) {
   }
 }
 
+// Compares the layout that reached the target with known_models (src/servo_board.h).
+// sts_tested is false when Test 1 was skipped ('n').
+void print_known_model_hint(const BusServo &s, Layout found, bool sts_tested) {
+  if (s.model < 0) {
+    Serial.println("  MODEL was not read: rescan ('s') before using the sweep");
+    return;
+  }
+  const ServoModel *m = find_model(s.model);
+  if (!m) {
+    Serial.println("  to use the sweep, add this line to known_models in src/servo_board.h:");
+    Serial.printf("    {%d, \"<model name>\", Layout::%s},\n", s.model, layout_name(found));
+  } else if (m->layout == found) {
+    Serial.printf("  known_models: %s, %s layout (matches)\n", m->name, layout_name(m->layout));
+  } else if (!sts_tested) {
+    Serial.printf("  known_models: %s, %s layout (the STS layout was not tested here)\n", m->name,
+                  layout_name(m->layout));
+  } else {
+    Serial.printf("  WARNING: known_models lists %s with the %s layout -> check src/servo_board.h\n",
+                  m->name, layout_name(m->layout));
+  }
+}
+
 // hls_only: skip Test 1 (STS-style) and run only the HLS-style command. Used for
-// servos where the STS-style command (goal current 0 on HLS firmware) overshoots.
+// servos where the STS-style command overshoots (HL-2915).
 void motion_test(BusServo &s, bool hls_only = false) {
   Serial.println();
   Serial.printf("== motion test%s: id %d at %lu bps ==\n", hls_only ? " (HLS-style only)" : "",
@@ -439,13 +477,16 @@ void motion_test(BusServo &s, bool hls_only = false) {
     Serial.println("SAFETY STOP, torque disabled -> check the trace lines before testing again");
     strcpy(s.result, "SAFETY STOP");
   } else if (r1.reached) {
-    Serial.println("the STS-style command reached the target -> use env m5stack-core2 / atoms3lite");
+    Serial.println("the STS-style command reached the target -> STS layout");
+    print_known_model_hint(s, Layout::STS, true);
     strcpy(s.result, "STS ok");
   } else if (hls_only && r2.reached) {
-    Serial.println("the HLS-style command reached the target (STS-style not tested) -> use env m5stack-core2-hls / atoms3lite-hls");
+    Serial.println("the HLS-style command reached the target (STS-style not tested) -> HLS layout");
+    print_known_model_hint(s, Layout::HLS, false);
     strcpy(s.result, "HLS ok");
   } else if (ran_hls && r2.reached) {
-    Serial.println("only the HLS-style command reached the target -> use env m5stack-core2-hls / atoms3lite-hls");
+    Serial.println("only the HLS-style command reached the target -> HLS layout");
+    print_known_model_hint(s, Layout::HLS, true);
     strcpy(s.result, "HLS ok");
   } else if (r1.max_move > reach_tolerance || r2.max_move > reach_tolerance) {
     Serial.println("the servo moved but did not reach the target -> check the trace lines");
@@ -497,9 +538,6 @@ void run_hold_tests() {
 
 void setup() {
   board_begin();
-
-  sts.pSerial = &Serial2;
-  hls.pSerial = &Serial2;
 
   Serial.println();
   Serial.printf("FEETECH servo probe. Servo UART: RX=G%d TX=G%d\n", servo_rx_pin, servo_tx_pin);

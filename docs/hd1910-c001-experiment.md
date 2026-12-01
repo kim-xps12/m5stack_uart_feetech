@@ -111,10 +111,10 @@ probe が書き込むのは番地 40〜47（トルクの有効化と位置の指
 
 判定は次の表のとおりです。
 
-| Test 1（sts） | Test 2（hls） | 表示 | 掃引に使う環境 |
+| Test 1（sts） | Test 2（hls） | 表示 | 次にすること |
 |---|---|---|---|
-| 到達 | 行わない | `STS ok` | `m5stack-core2` / `atoms3lite` |
-| 未到達 | 到達 | `HLS ok` | `m5stack-core2-hls` / `atoms3lite-hls` |
+| 到達 | 行わない | `STS ok` | `known_models` に STS 形式で載せる |
+| 未到達 | 到達 | `HLS ok` | `known_models` に HLS 形式で載せる |
 | 動いたが未到達 | 動いたが未到達 | `partial` | trace を見て原因を調べる（速度の単位の違いなど） |
 | 動かない | 動かない | `no motion` | 電源、配線、MODE、TORQUE_LIMIT を確かめる |
 | — | — | `SAFETY STOP` | trace を見て原因を調べてから、下の `h` と `n` を試す |
@@ -128,16 +128,26 @@ Test 1 で到達しても、STS 系だとは断定できません。この試験
 
 HL-2915 では、Test 1 が `SAFETY STOP` になり、`n` で目標に届きました（[hl2915-12v-experiment.md](hl2915-12v-experiment.md)）。
 
+`known_models` は `src/servo_board.h` にある表で、試験済みの型番（MODEL、番地 3〜4）と指令の形式を並べたものです。走査の後の番地の表示で、型番がこの表にあるかが分かります（`-> known_models: ...` の行）。表にない型番で `STS ok` か `HLS ok` になると、表に足す 1 行が出力されます。次は、型番が 1234 で `STS ok` になった場合の例です。`<model name>` を型名に書き換えて表に足します。
+
+```
+  to use the sweep, add this line to known_models in src/servo_board.h:
+    {1234, "<model name>", Layout::STS},
+```
+
 ### 5. 掃引を行う
 
 サーボの ID は、ソースを書き換えずにビルド時に指定できます（既定は 41, 42, 43）。通信速度は `src/main.cpp` の `servo_baud`（1 Mbps）です。
 
 ```sh
-PLATFORMIO_BUILD_FLAGS="-DSERVO_IDS=1" pio run -e atoms3lite -t upload       # STS ok の場合
-PLATFORMIO_BUILD_FLAGS="-DSERVO_IDS=1" pio run -e atoms3lite-hls -t upload   # HLS ok の場合
+PLATFORMIO_BUILD_FLAGS="-DSERVO_IDS=1" pio run -e atoms3lite -t upload
 ```
 
-Core2 では `m5stack-core2` と `m5stack-core2-hls` を使います。複数台なら `-DSERVO_IDS=1,2,3` のように並べます。
+Core2 では `m5stack-core2` を使います。複数台なら `-DSERVO_IDS=1,2,3` のように並べます。
+
+掃引は、起動後に各サーボの型番を読み、`known_models` の形式で指令を送ります。型番は、読めるまで指令のたびに読み直します。表にない型番のサーボは動かしません。
+
+以前は指令の形式をビルド環境で選んでいました（STS 形式は `atoms3lite`、HLS 形式は `atoms3lite-hls`）。環境の取り違えで HLS 系のサーボに STS 形式を送ると、目標を通り過ぎるおそれがあります。そのため、2026-12-01 に型番で選ぶ方式に変え、`*-hls` の 2 つの環境を削除しました。
 
 各角度（-180°、-90°、0°、90°、180°）の指令から 2 秒後に、位置、書き込みと読み出しの成否、状態バイト、電圧と温度の生の値がシリアルに出力されます。Core2 では画面にも角度が出ます。
 
@@ -188,10 +198,10 @@ Core2 では `m5stack-core2` と `m5stack-core2-hls` を使います。複数台
 - モード 4 の動き方は分かっていません。分かったのは、0〜4095 の位置指令が正しく効くことです。
 - HD-1910-C001 の速度の単位は確かめていません。指令 400 に対して約 670 steps/s まで加速しました。
 - STS3215 の通信の途切れの原因は特定していません。電源の電流不足を疑っています。
-- HLS 形式の掃引（`*-hls`）は、実機ではまだ動かしていません。
+- 型番で指令の形式を選ぶ掃引は、実機ではまだ動かしていません。これまでの掃引は、ビルド環境で形式を選ぶ版で行いました。HLS 形式の掃引は HL-2915 で確かめました（環境 `atoms3lite-hls`、今は削除）。
 - Core2 の環境は、M5Unified に移した後、ビルドだけを確かめました。実機では動かしていません。
 - 番地の名前は FTServo の定義によります。HD-1910-C001 の番地表は公開されていません。
-- HD-1910-C001 が HLS 系のファームウェアで動いている可能性があります（推測）。HL-2915（HLS 系）と、番地 7 = 253、電源投入時に番地 28 の値が番地 44 に入る動作、番地 0〜2 の値が共通です。また、STS 形式の速度 400 に対して約 670 steps/s まで加速していました。`n`（HLS 形式）と `atoms3lite-hls` の掃引での確認は、まだ行っていません。
+- HD-1910-C001 が HLS 系のファームウェアで動いている可能性があります（推測）。HL-2915（HLS 系）と、番地 7 = 253、電源投入時に番地 28 の値が番地 44 に入る動作、番地 0〜2 の値が共通です。また、STS 形式の速度 400 に対して約 670 steps/s まで加速していました。`n`（HLS 形式）での確認は、まだ行っていません。HLS 形式で掃引するには、`known_models` の HD-1910-C001 の行を `Layout::HLS` に変えます。
 
 ## ログ
 
