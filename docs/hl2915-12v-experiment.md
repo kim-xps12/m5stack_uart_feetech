@@ -1,6 +1,6 @@
 # HL-2915 の動作確認（12 V）
 
-## 結論（2026-12-01、AtomS3 Lite で実施）
+## 結論（M5Stack AtomS3 Lite で実施）
 
 - HL-2915 は、HLS 形式の指令（`HLSCL` クラス）で動きます。試験には環境 `atoms3lite-hls` を使いました。この環境は削除しました。今の掃引は、型番（6922）から HLS 形式を選びます（`src/servo_board.h` の `known_models`）。
 - STS 形式の指令（`SMS_STS` クラス。番地 44 に 0、速度 400）では、目標を通り過ぎて止まりませんでした。probe の安全停止が働き、トルクを切りました。
@@ -10,6 +10,8 @@
 手順は [hd1910-c001-experiment.md](hd1910-c001-experiment.md) と同じです。
 
 ## 条件
+
+試験はすべて M5Stack AtomS3 Lite で行いました。Core2 では試験していません。
 
 | 項目 | 値 |
 |---|---|

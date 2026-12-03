@@ -6,6 +6,8 @@ Drives FEETECH serial bus servos from an M5Stack Core2 or M5Stack AtomS3 Lite th
 - `src/probe/probe.cpp`: probe. Finds servos on the bus, dumps their registers, and tests which command layout moves them.
 - `src/servo_board.h`: settings shared by both (pins, M5Unified setup, position units, STS/HLS command layouts, tested models).
 
+All hardware tests were done on an M5Stack AtomS3 Lite. The Core2 environments build, but have not been tested on hardware.
+
 ## Servo Models
 
 FEETECH servos take the position command in one of two layouts:
@@ -19,7 +21,9 @@ The sweep reads MODEL (registers 3-4) of each servo at start-up and sends the co
 It does not move a servo whose model is not listed, because a wrong layout can make the servo overshoot without stopping.
 To add a model, run the probe: after the motion test it prints the line to add.
 
-Models in `known_models`, tested on AtomS3 Lite (results in Japanese, raw logs in `docs/logs/`):
+Mixing servo models on one bus is not supported (not tested). Connect servos of one model per bus.
+
+Models in `known_models`, tested on M5Stack AtomS3 Lite (results in Japanese, raw logs in `docs/logs/`):
 
 | Servo | MODEL | Supply | Layout | Notes |
 |---|---|---|---|---|
@@ -83,7 +87,7 @@ pio run -e atoms3lite-probe -t upload      # probe on AtomS3 Lite
 pio device monitor                         # serial output (115200 bps)
 ```
 
-The sweep uses servo IDs 41, 42 and 43 by default. The layout is chosen per servo, so servos of different models can share the bus (not tested yet). Set other IDs at build time:
+The sweep uses servo IDs 41, 42 and 43 by default. Set other IDs at build time:
 
 ```sh
 PLATFORMIO_BUILD_FLAGS="-DSERVO_IDS=1" pio run -e atoms3lite -t upload
