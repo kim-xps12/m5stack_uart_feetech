@@ -23,8 +23,8 @@ Models in `known_models`, tested on AtomS3 Lite (results in Japanese, raw logs i
 
 | Servo | MODEL | Supply | Layout | Notes |
 |---|---|---|---|---|
-| STS3215 | 777 | about 6.2 V | STS | Communication drops after moves of 180 deg or more (cause not identified). [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
-| HD-1910-C001 | 7946 | about 6.2 V | STS | Reads mode 4 (undocumented). Not tested with the HLS layout. [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
+| STS3215 | 777 | about 6.2 V | STS | Communication drops after moves of 180 deg or more, and the servo loses torque at the same time. Probably the AC adapter cannot supply the peak current (current not measured). [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
+| HD-1910-C001 | 7946 | about 6.2 V | HLS | Reads mode 4 (undocumented). Reads the speed in 50 steps/s; the STS layout also reaches the target, but without the speed limit. [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
 | HL-2915 | 6922 | 12 V | HLS | The STS layout overshoots the target. [docs/hl2915-12v-experiment.md](docs/hl2915-12v-experiment.md) |
 
 The supply voltage is not set by the code. HD-1910-C001 accepts 5-8.4 V and HL-2915 9-12.6 V (FEETECH wiki).

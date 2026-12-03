@@ -60,7 +60,7 @@ struct ServoModel {
 
 constexpr ServoModel known_models[] = {
     {777, "STS3215", Layout::STS},
-    {7946, "HD-1910-C001", Layout::STS},  // reads MODE 4; not tested with the HLS layout
+    {7946, "HD-1910-C001", Layout::HLS},  // reads MODE 4; speed in 50 steps/s (STS layout also reaches the target)
     {6922, "HL-2915", Layout::HLS},       // the STS layout overshoots the target
 };
 

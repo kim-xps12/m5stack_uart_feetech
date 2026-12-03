@@ -1,0 +1,56 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x2a (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40379122
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1120
+load:0x403c8700,len:0xc00
+load:0x403cb700,len:0x30a0
+entry 0x403c88a4
+
+FEETECH servo probe. Servo UART: RX=G2 TX=G1
+Commands: button A or 'm' = motion test, button B or 's' = rescan,
+          'h' = hold test (goal = present position),
+          'n' = motion test with the HLS-style command only
+
+== scan: ping IDs 0-253 at each baud rate ==
+reply: baud=1000000 id=1
+scan done: 1 servo(s) found
+
+== registers: id 1 at 1000000 bps ==
+addr: +0 +1 +2 +3 +4 +5 +6 +7 +8 +9
+   0: 03 0A 00 09 03 01 00 00 01 00
+  10: 00 FF 0F 46 50 28 E8 03 0C 2C
+  20: 2F 20 20 00 10 00 01 01 F4 01
+  30: 01 00 00 00 14 C8 50 0A C8 C8
+  40: 00 00 00 00 00 00 00 00 E8 03
+  50: 00 00 00 00 00 01 05 00 00 00
+  60: 00 00 3E 17 00 00 00 05 00 00
+  70: 00
+decoded (names from FTServo SMS_STS.h / HLSCL.h):
+  MODEL (3-4)                                  777
+    -> known_models: STS3215, STS layout
+  ID (5)                                       1
+  BAUD_RATE (6)                                0
+  addr 7 (HLS: SECOND_ID)                      0
+  MIN_ANGLE_LIMIT (9-10)                       0
+  MAX_ANGLE_LIMIT (11-12)                      4095
+  CW_DEAD (26)                                 1
+  CCW_DEAD (27)                                1
+  OFS (31-32), raw                             0
+  MODE (33)                                    0
+  TORQUE_ENABLE (40)                           0
+  ACC (41)                                     0
+  GOAL_POSITION (42-43)                        0
+  addr 44-45 (STS: GOAL_TIME, HLS: GOAL_TORQUE) 0
+  GOAL_SPEED (46-47)                           0
+  TORQUE_LIMIT (48-49)                         1000
+  LOCK (55)                                    1
+  PRESENT_POSITION (56-57)                     5
+  PRESENT_SPEED (58-59)                        0
+  PRESENT_LOAD (60-61)                         0
+  PRESENT_VOLTAGE (62), raw                    62
+  PRESENT_TEMPERATURE (63), raw                23
+  MOVING (66)                                  0
+  PRESENT_CURRENT (69-70), raw                 0
