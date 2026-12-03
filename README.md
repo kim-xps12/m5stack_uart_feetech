@@ -1,93 +1,110 @@
 ## Overview
 
-Drives FEETECH serial bus servos from an M5Stack Core2 or M5Stack AtomS3 Lite through a half-duplex interface board on PORT.A.
+M5Stack のマイコンボード（Core2 または AtomS3 Lite）から、FEETECH のシリアルバスサーボを動かすプログラムです。シリアルバスサーボは、1 本の信号線に複数台をつなぎ、ID で区別して位置の指令を送るサーボです。
 
-- `src/main.cpp`: sweep demo. Moves every servo from -180 to +180 deg in 90 deg steps and reports the position read back.
-- `src/probe/probe.cpp`: probe. Finds servos on the bus, dumps their registers, and tests which command layout moves them.
-- `src/servo_board.h`: settings shared by both (pins, M5Unified setup, position units, STS/HLS command layouts, tested models).
+ボードとサーボの間には、半二重のインタフェース基板（以下 IF 基板）を入れます。ボードの UART は、送信と受信に別々の線を使います。サーボは、1 本の線で送信と受信を切り替えます（半二重）。IF 基板は、この 2 つをつなぐ基板です。IF 基板は、ボードの PORT.A（Grove コネクタ）につなぎます。
 
-All hardware tests were done on an M5Stack AtomS3 Lite. The Core2 environments build, but have not been tested on hardware.
+プログラムは 2 つあります。
+
+| ファイル | 内容 | 使う場面 |
+|---|---|---|
+| `src/main.cpp`（動作デモ） | 各サーボを -180°、-90°、0°、90°、180° の順に 2.5 秒ごとに動かします。180° の次は -180° に戻り（360° の移動）、これを繰り返します。各位置で、サーボから読んだ位置をシリアルに出力します | `known_models`（下の「Servo Models」を参照）に載っている型番のサーボを動かすとき |
+| `src/probe/probe.cpp`（probe） | つながっているサーボを探し、そのサーボが STS と HLS のどちらの指令の形式で動くかを調べます | 初めて使う型番のサーボを、動作デモで動かす前 |
+
+probe は、次の順に動きます。
+
+1. 8 つの通信速度（1 Mbps〜38.4 kbps）のそれぞれで、ID 0〜253 に応答の確認（Ping）を送り、サーボを探します。
+2. 見つかったサーボごとに、サーボ内のレジスタ 0〜70 の値を読んで出力します。型番が `known_models` に載っていれば、その形式も表示します。
+3. キーを送ると、サーボを 100 カウント動かして戻す試験をします（下の「Build Environments」を参照）。結果から、サーボがどちらの形式で動くかを判定します。
+
+probe が書き込むのは、トルクの有効化と位置の指令のレジスタ（40〜47）だけです。ID や通信速度など、電源を切っても残る設定（EEPROM）は書き換えません。
+
+`src/servo_board.h` には、2 つのプログラムに共通の設定を書いています（ピン、M5Unified の初期化、角度と位置の換算、STS と HLS の指令の形式、試験した型番の表 `known_models`）。
+
+実機での試験は、すべて M5Stack AtomS3 Lite で行いました。Core2 の環境は、ビルドできることだけを確かめています。実機では試験していません。
 
 ## Servo Models
 
-FEETECH servos take the position command in one of two layouts:
+FEETECH のサーボには、STS 系や HLS 系などの系列があります。系列によって、位置の指令に使うレジスタの意味と、速度の単位が違います。このリポジトリでは、この違いを「指令の形式」と呼びます。対応している形式は、STS と HLS の 2 つです。
 
-| Layout | Class (FTServo) | Register 44-45 | Speed unit |
+| 形式 | クラス（FTServo） | レジスタ 44〜45 の意味 | 速度の単位 |
 |---|---|---|---|
-| STS | `SMS_STS` | goal time (written as 0) | 1 step/s |
-| HLS | `HLSCL` | goal current (6.5 mA) | 50 steps/s |
+| STS | `SMS_STS` | 目標時間（このプログラムは 0 を書き込む） | 1 カウント/s |
+| HLS | `HLSCL` | 目標電流（単位 6.5 mA） | 50 カウント/s |
 
-The sweep reads MODEL (registers 3-4) of each servo at start-up and sends the command in the layout listed in `known_models` (`src/servo_board.h`).
-It does not move a servo whose model is not listed, because a wrong layout can make the servo overshoot without stopping.
-To add a model, run the probe: after the motion test it prints the line to add.
+カウントは位置の単位で、1 回転が 4096 カウント（1 カウントは約 0.088°）です。
 
-Mixing servo models on one bus is not supported (not tested). Connect servos of one model per bus.
+形式を取り違えると、サーボは速度の値を 50 倍に（または 1/50 に）読みます。また、STS 形式で書いた目標時間 0 を、HLS 系のサーボは目標電流 0 として読みます。HL-2915（HLS 系）に STS 形式で指令したときは、サーボが目標を通り過ぎて止まりませんでした。
 
-Models in `known_models`, tested on M5Stack AtomS3 Lite (results in Japanese, raw logs in `docs/logs/`):
+動作デモは、起動時に各サーボの型番（MODEL、レジスタ 3〜4）を読みます。次に、`src/servo_board.h` の `known_models` で、その型番の形式を調べて指令を送ります。`known_models` に載っていない型番のサーボは動かしません。新しい型番を足すときは、probe の `m`（または `n`）の試験を行います。試験の後に出力される 1 行を、`known_models` に書き足します。
 
-| Servo | MODEL | Supply | Layout | Notes |
+型式の違うサーボを同時に接続する使い方は現時点ではサポートされていません。
+
+`known_models` に載っている型番と、試験の結果を次に示します。試験は M5Stack AtomS3 Lite で行いました。詳しい手順と結果は、備考の欄のリンク先にあります。シリアル出力の生のログは `docs/logs/` にあります。
+
+| サーボ | 型番（MODEL） | 電源 | 形式 | 備考 |
 |---|---|---|---|---|
-| STS3215 | 777 | about 6.2 V | STS | Communication drops after moves of 180 deg or more, and the servo loses torque at the same time. Probably the AC adapter cannot supply the peak current (current not measured). [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
-| HD-1910-C001 | 7946 | about 6.2 V | HLS | Reads mode 4 (undocumented). Reads the speed in 50 steps/s; the STS layout also reaches the target, but without the speed limit. [docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
-| HL-2915 | 6922 | 12 V | HLS | The STS layout overshoots the target. [docs/hl2915-12v-experiment.md](docs/hl2915-12v-experiment.md) |
+| STS3215 | 777 | 約 6.2 V | STS | 180° 以上動かした後に通信が途切れ、同時にサーボのトルクが切れます。電源の AC アダプタが瞬間的な電流を供給できないためと見ていますが、電流は測っていません。[docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
+| HD-1910-C001 | 7946 | 約 6.2 V | HLS | 動作モード（レジスタ 33）が 4 です（資料にない値）。速度を 50 カウント/s 単位で読みます。STS 形式でも目標に届きますが、速度の値が 50 倍に読まれるため、速度の制限が効きません。[docs/hd1910-c001-experiment.md](docs/hd1910-c001-experiment.md) |
+| HL-2915 | 6922 | 12 V | HLS | STS 形式では目標を通り過ぎます。[docs/hl2915-12v-experiment.md](docs/hl2915-12v-experiment.md) |
 
-The supply voltage is not set by the code. HD-1910-C001 accepts 5-8.4 V and HL-2915 9-12.6 V (FEETECH wiki).
+サーボの電源電圧は、コードでは設定しません。サーボに合った電源を使ってください。入力電圧の範囲は、HD-1910-C001 が 5〜8.4 V、HL-2915 が 9〜12.6 V です（FEETECH wiki）。
 
 ## Installation
 
-PlatformIO installs the libraries automatically from `lib_deps` in `platformio.ini`:
+ライブラリは、PlatformIO が `platformio.ini` の `lib_deps` に従って自動で入れます。手作業でのダウンロードは要りません。
 
-- [M5Unified](https://github.com/m5stack/M5Unified) (`m5stack/M5Unified`), for both boards.
-- [FTServo](https://github.com/ftservo/FTServo_Arduino) (`ftservo/FTServo`), the official FEETECH Arduino library (MIT). It provides `SCServo.h` with the `SCSCL`, `SMS_STS` and `HLSCL` classes.
+- [M5Unified](https://github.com/m5stack/M5Unified)（`m5stack/M5Unified`）：M5Stack の各ボードを共通の書き方で使うためのライブラリです。両方のボードで使います。
+- [FTServo](https://github.com/ftservo/FTServo_Arduino)（`ftservo/FTServo`）：FEETECH 公式の Arduino ライブラリです（MIT ライセンス）。ヘッダ `SCServo.h` を読み込むと、`SCSCL`、`SMS_STS`、`HLSCL` の各クラスが使えます。
 
-No manual download is needed.
-
-The former procedure (downloading `SCServo.zip` from Akizuki Denshi into `lib/SCServo`) is no longer available: the download URL returns 404. If an old copy is still in `lib/SCServo`, delete it so that only one `SCServo.h` is used.
+以前の手順（秋月電子から `SCServo.zip` をダウンロードし、`lib/SCServo` に置く）は使えなくなりました。ダウンロード先の URL が 404 を返すためです。`lib/SCServo` に古いコピーが残っている場合は、削除してください。`SCServo.h` が 2 つあると、どちらが読み込まれるか分からなくなるためです。
 
 ## RX/TX Pins
 
-The servo UART uses PORT.A of each board. The pins are set per board in `platformio.ini`:
+サーボ用の UART には、各ボードの PORT.A を使います。ピンの番号は、`platformio.ini` のボードごとのセクションで設定しています。
 
-| Board | RX | TX | Section |
+| ボード | RX | TX | `platformio.ini` のセクション |
 |---|---|---|---|
 | M5Stack Core2 | G32 | G33 | `[core2]` |
 | M5Stack AtomS3 Lite | G2 | G1 | `[atoms3lite]` |
 
-Both use the same Grove pin positions (RX = SDA position, TX = SCL position).
+どちらのボードも、Grove コネクタの同じ位置のピンを使います（RX は SDA の位置、TX は SCL の位置）。
 
 ## Build Environments
 
-| Environment | Board | Program |
+PlatformIO の環境（`platformio.ini` の `[env:名前]`）ごとに、ボードとプログラムの組み合わせが決まっています。
+
+| 環境 | ボード | プログラム |
 |---|---|---|
-| `m5stack-core2` (default) | Core2 | Sweep |
-| `m5stack-core2-probe` | Core2 | Probe |
-| `atoms3lite` | AtomS3 Lite | Sweep |
-| `atoms3lite-probe` | AtomS3 Lite | Probe |
+| `m5stack-core2`（既定） | Core2 | 動作デモ |
+| `m5stack-core2-probe` | Core2 | probe |
+| `atoms3lite` | AtomS3 Lite | 動作デモ |
+| `atoms3lite-probe` | AtomS3 Lite | probe |
 
-Run the probe first when a servo model is not in `known_models`.
+初めて使う型番のサーボは、先に probe で調べてください。
 
-Probe commands (serial monitor; button A = `m`, button B = `s`):
+probe の試験は、シリアルモニタからキーを送って始めます。本体のボタンでも始められます（ボタン A は `m`、ボタン B は `s` と同じ）。AtomS3 Lite のボタンはボタン A にあたり、ボタン B はありません。
 
-| Key | Test |
+| キー | 試験 |
 |---|---|
-| `s` | Rescan the bus and dump registers 0-70 |
-| `m` | Move 100 counts and back, STS layout first, then HLS layout if the target was not reached |
-| `n` | Same, HLS layout only |
-| `h` | Send the present position as the goal (STS, then HLS) and check that the servo stays still |
+| `s` | サーボを探し直し、レジスタ 0〜70 の値を出力します |
+| `m` | サーボを 100 カウント動かし、元の位置に戻します。先に STS 形式で試し、目標に届かなければ HLS 形式で試します。最後に判定を出力します。型番が `known_models` に載っておらず、どちらかの形式で目標に届いた場合は、`known_models` に書き足す 1 行も出力します |
+| `n` | `m` と同じ試験を、HLS 形式だけで行います。STS 形式で目標を通り過ぎるサーボ（HL-2915 など）に使います |
+| `h` | 今の位置を目標として送り（STS 形式、次に HLS 形式）、サーボが動かずにその位置を保つかを確かめます |
 
-The probe disables torque when a servo moves more than 300 counts from the start of a test step.
+安全のため、probe は試験の各段階で、サーボが開始位置から 300 カウント（約 26°）を超えて動くとトルクを切ります。
 
-AtomS3 Lite has no display: all results go to the USB serial port.
+AtomS3 Lite には画面がないので、結果はすべて USB のシリアルポートに出力されます。
 
 ## Build & Upload
 
 ```sh
-pio run -t upload                          # default environment (m5stack-core2)
-pio run -e atoms3lite-probe -t upload      # probe on AtomS3 Lite
-pio device monitor                         # serial output (115200 bps)
+pio run -t upload                          # 既定の環境（m5stack-core2）に書き込む
+pio run -e atoms3lite-probe -t upload      # AtomS3 Lite に probe を書き込む
+pio device monitor                         # シリアル出力を表示する（115200 bps）
 ```
 
-The sweep uses servo IDs 41, 42 and 43 by default. Set other IDs at build time:
+動作デモは、既定ではサーボの ID 41、42、43 を動かします。ほかの ID は、ビルド時に指定します（複数台なら `-DSERVO_IDS=1,2,3`）。
 
 ```sh
 PLATFORMIO_BUILD_FLAGS="-DSERVO_IDS=1" pio run -e atoms3lite -t upload
