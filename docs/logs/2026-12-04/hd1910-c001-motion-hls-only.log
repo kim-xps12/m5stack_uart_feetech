@@ -1,0 +1,161 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x2a (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40379122
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1120
+load:0x403c8700,len:0xc00
+load:0x403cb700,len:0x30a0
+entry 0x403c88a4
+
+FEETECH servo probe. Servo UART: RX=G2 TX=G1
+Commands: button A or 'm' = motion test, button B or 's' = rescan,
+          'h' = hold test (goal = present position),
+          'n' = motion test with the HLS-style command only
+
+== scan: ping IDs 0-253 at each baud rate ==
+reply: baud=1000000 id=1
+scan done: 1 servo(s) found
+
+== registers: id 1 at 1000000 bps ==
+addr: +0 +1 +2 +3 +4 +5 +6 +7 +8 +9
+   0: 03 2E 00 0A 1F 01 00 FD 01 00
+  10: 00 FF 0F 50 64 28 E8 03 34 04
+  20: 04 20 28 00 0C 00 01 01 F4 01
+  30: 01 00 00 04 C8 32 FF 3C C8 14
+  40: 00 00 00 00 F4 01 00 00 E8 03
+  50: 20 28 00 00 00 01 FE 03 00 00
+  60: 00 00 3E 1C 00 00 00 FE 03 03
+  70: 00
+decoded (names from FTServo SMS_STS.h / HLSCL.h):
+  MODEL (3-4)                                  7946
+    -> known_models: HD-1910-C001, STS layout
+  ID (5)                                       1
+  BAUD_RATE (6)                                0
+  addr 7 (HLS: SECOND_ID)                      253
+  MIN_ANGLE_LIMIT (9-10)                       0
+  MAX_ANGLE_LIMIT (11-12)                      4095
+  CW_DEAD (26)                                 1
+  CCW_DEAD (27)                                1
+  OFS (31-32), raw                             0
+  MODE (33)                                    4
+  TORQUE_ENABLE (40)                           0
+  ACC (41)                                     0
+  GOAL_POSITION (42-43)                        0
+  addr 44-45 (STS: GOAL_TIME, HLS: GOAL_TORQUE) 500
+  GOAL_SPEED (46-47)                           0
+  TORQUE_LIMIT (48-49)                         1000
+  LOCK (55)                                    1
+  PRESENT_POSITION (56-57)                     1022
+  PRESENT_SPEED (58-59)                        0
+  PRESENT_LOAD (60-61)                         0
+  PRESENT_VOLTAGE (62), raw                    62
+  PRESENT_TEMPERATURE (63), raw                28
+  MOVING (66)                                  0
+  PRESENT_CURRENT (69-70), raw                 3
+
+>>> sending 'n' at 24.7 s
+
+== motion test (HLS-style only): id 1 at 1000000 bps ==
+note: MODE=4 (undocumented custom position mode); safety stop is active
+[hls] registers 40-49: torque_enable=1 acc=50 goal_pos=1122 addr44=500 goal_speed=8 torque_limit=1000
+trace,hls,0,1022,-1
+trace,hls,11,1022,-2
+trace,hls,22,1022,-1
+trace,hls,33,1022,-23
+trace,hls,44,1022,-36
+trace,hls,55,1024,-29
+trace,hls,66,1026,-48
+trace,hls,77,1029,-30
+trace,hls,88,1033,-16
+trace,hls,99,1037,-20
+trace,hls,110,1041,-28
+trace,hls,121,1045,-22
+trace,hls,132,1051,-19
+trace,hls,143,1055,-4
+trace,hls,154,1060,-19
+trace,hls,165,1063,-38
+trace,hls,176,1068,-23
+trace,hls,187,1072,-32
+trace,hls,198,1076,-20
+trace,hls,209,1081,-13
+trace,hls,220,1086,-8
+trace,hls,231,1090,-21
+trace,hls,242,1095,-5
+trace,hls,253,1100,-12
+trace,hls,264,1102,-21
+trace,hls,275,1106,-34
+trace,hls,286,1111,7
+trace,hls,297,1115,-12
+trace,hls,308,1117,-14
+trace,hls,319,1119,40
+trace,hls,330,1119,-34
+trace,hls,341,1121,10
+trace,hls,352,1121,23
+trace,hls,363,1121,-5
+trace,hls,374,1121,-1
+trace,hls,385,1121,-1
+trace,hls,396,1121,-1
+trace,hls,407,1121,-1
+trace,hls,418,1121,-2
+trace,hls,429,1121,-1
+trace,hls,440,1121,-1
+trace,hls,451,1121,-1
+trace,hls,462,1121,-2
+trace,hls,473,1121,-1
+trace,hls,484,1121,-1
+trace,hls,495,1121,-2
+trace,hls,506,1121,-1
+[hls] start=1022 target=1122 final=1121 reached=yes t_reach=297 ms (100 counts in 297 ms, including acceleration) max_move=99 max|current|=48
+trace,hls-return,0,1121,-2
+trace,hls-return,12,1121,-1
+trace,hls-return,23,1121,-2
+trace,hls-return,34,1121,24
+trace,hls-return,45,1119,10
+trace,hls-return,56,1119,27
+trace,hls-return,67,1117,50
+trace,hls-return,78,1115,44
+trace,hls-return,89,1111,36
+trace,hls-return,100,1106,9
+trace,hls-return,111,1103,33
+trace,hls-return,122,1098,19
+trace,hls-return,133,1094,7
+trace,hls-return,144,1089,24
+trace,hls-return,155,1084,9
+trace,hls-return,166,1079,22
+trace,hls-return,177,1075,21
+trace,hls-return,188,1072,21
+trace,hls-return,199,1067,9
+trace,hls-return,210,1061,8
+trace,hls-return,221,1058,17
+trace,hls-return,232,1053,12
+trace,hls-return,243,1049,18
+trace,hls-return,254,1045,23
+trace,hls-return,265,1040,8
+trace,hls-return,276,1036,-2
+trace,hls-return,287,1032,0
+trace,hls-return,298,1028,-16
+trace,hls-return,309,1026,-6
+trace,hls-return,320,1024,-9
+trace,hls-return,331,1024,6
+trace,hls-return,342,1022,-20
+trace,hls-return,353,1022,1
+trace,hls-return,364,1022,-2
+trace,hls-return,375,1022,-1
+trace,hls-return,386,1022,-2
+trace,hls-return,397,1022,-2
+trace,hls-return,408,1022,-2
+trace,hls-return,419,1022,0
+trace,hls-return,430,1022,-1
+trace,hls-return,441,1022,-1
+trace,hls-return,452,1022,0
+trace,hls-return,463,1022,-2
+trace,hls-return,474,1022,-1
+trace,hls-return,485,1022,-2
+trace,hls-return,496,1022,-1
+[hls-return] start=1122 target=1022 final=1022 reached=yes t_reach=287 ms (100 counts in 287 ms, including acceleration) max_move=100 max|current|=50
+verdict: the HLS-style command reached the target (STS-style not tested) -> HLS layout
+  known_models: HD-1910-C001, STS layout (the STS layout was not tested here)
+
+[end 27.0 s, sent=True, done=True]

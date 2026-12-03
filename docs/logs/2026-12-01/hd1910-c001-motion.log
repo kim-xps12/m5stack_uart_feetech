@@ -1,0 +1,148 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x28 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4204c8aa
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce3808,len:0x4bc
+load:0x403c9700,len:0xbd8
+load:0x403cc700,len:0x2a0c
+entry 0x403c98d0
+
+HD-1910-C001 probe. Servo UART: RX=G2 TX=G1
+Commands: button A or 'm' = motion test, button B or 's' = rescan
+
+== scan: ping IDs 0-253 at each baud rate ==
+reply: baud=1000000 id=1
+scan done: 1 servo(s) found
+
+== registers: id 1 at 1000000 bps ==
+addr: +0 +1 +2 +3 +4 +5 +6 +7 +8 +9
+   0: 03 2E 00 0A 1F 01 00 FD 01 00
+  10: 00 FF 0F 50 64 28 E8 03 34 04
+  20: 04 20 28 00 0C 00 01 01 F4 01
+  30: 01 00 00 04 C8 32 FF 3C C8 14
+  40: 00 00 00 00 F4 01 00 00 E8 03
+  50: 20 28 00 00 00 01 C8 09 00 00
+  60: 00 00 3E 1C 00 00 00 C8 09 06
+  70: 00
+decoded (names from FTServo SMS_STS.h / HLSCL.h):
+  MODEL (3-4)                                  7946
+  ID (5)                                       1
+  BAUD_RATE (6)                                0
+  addr 7 (HLS: SECOND_ID)                      253
+  MIN_ANGLE_LIMIT (9-10)                       0
+  MAX_ANGLE_LIMIT (11-12)                      4095
+  CW_DEAD (26)                                 1
+  CCW_DEAD (27)                                1
+  OFS (31-32), raw                             0
+  MODE (33)                                    4
+  TORQUE_ENABLE (40)                           0
+  ACC (41)                                     0
+  GOAL_POSITION (42-43)                        0
+  addr 44-45 (STS: GOAL_TIME, HLS: GOAL_TORQUE) 500
+  GOAL_SPEED (46-47)                           0
+  TORQUE_LIMIT (48-49)                         1000
+  LOCK (55)                                    1
+  PRESENT_POSITION (56-57)                     2504
+  PRESENT_SPEED (58-59)                        0
+  PRESENT_LOAD (60-61)                         0
+  PRESENT_VOLTAGE (62), raw                    62
+  PRESENT_TEMPERATURE (63), raw                28
+  MOVING (66)                                  0
+  PRESENT_CURRENT (69-70), raw                 6
+
+>>> sending 'm' at 24.5 s
+
+== motion test: id 1 at 1000000 bps ==
+note: MODE=4 (undocumented custom position mode); safety stop is active
+[sts] registers 40-49: torque_enable=1 acc=50 goal_pos=2404 addr44=0 goal_speed=400 torque_limit=1000
+trace,sts,0,2504,0
+trace,sts,11,2504,0
+trace,sts,22,2504,18
+trace,sts,33,2504,28
+trace,sts,44,2502,9
+trace,sts,55,2502,42
+trace,sts,66,2500,45
+trace,sts,77,2496,51
+trace,sts,88,2493,31
+trace,sts,99,2489,36
+trace,sts,110,2485,48
+trace,sts,121,2479,38
+trace,sts,132,2473,40
+trace,sts,143,2466,54
+trace,sts,154,2459,29
+trace,sts,165,2451,27
+trace,sts,176,2444,16
+trace,sts,187,2438,8
+trace,sts,198,2431,-15
+trace,sts,209,2426,22
+trace,sts,220,2421,3
+trace,sts,231,2415,7
+trace,sts,242,2413,-4
+trace,sts,253,2409,2
+trace,sts,264,2408,9
+trace,sts,275,2406,-20
+trace,sts,286,2406,14
+trace,sts,297,2404,-21
+trace,sts,308,2404,4
+trace,sts,319,2404,1
+trace,sts,330,2404,0
+trace,sts,341,2404,0
+trace,sts,352,2404,0
+trace,sts,363,2405,0
+trace,sts,374,2405,0
+trace,sts,385,2405,0
+trace,sts,396,2405,0
+trace,sts,407,2405,0
+trace,sts,418,2405,0
+trace,sts,429,2405,0
+trace,sts,440,2405,0
+trace,sts,451,2405,0
+[sts] start=2504 target=2404 final=2405 reached=yes t_reach=242 ms (100 counts in 242 ms, including acceleration) max_move=100 max|current|=54
+trace,sts-return,0,2405,0
+trace,sts-return,11,2405,0
+trace,sts-return,22,2405,0
+trace,sts-return,33,2405,0
+trace,sts-return,44,2405,-37
+trace,sts-return,55,2405,-48
+trace,sts-return,66,2409,-23
+trace,sts-return,77,2410,-44
+trace,sts-return,88,2414,-37
+trace,sts-return,99,2419,-23
+trace,sts-return,110,2422,-40
+trace,sts-return,121,2428,-28
+trace,sts-return,132,2434,-44
+trace,sts-return,143,2441,-29
+trace,sts-return,154,2447,-42
+trace,sts-return,165,2454,-20
+trace,sts-return,176,2461,-24
+trace,sts-return,187,2469,2
+trace,sts-return,198,2475,5
+trace,sts-return,209,2481,-10
+trace,sts-return,220,2486,0
+trace,sts-return,231,2490,2
+trace,sts-return,242,2495,-9
+trace,sts-return,253,2497,-13
+trace,sts-return,264,2501,8
+trace,sts-return,275,2501,-2
+trace,sts-return,286,2503,23
+trace,sts-return,297,2503,-3
+trace,sts-return,308,2503,0
+trace,sts-return,319,2503,0
+trace,sts-return,330,2503,0
+trace,sts-return,341,2503,0
+trace,sts-return,352,2503,1
+trace,sts-return,363,2503,0
+trace,sts-return,374,2503,0
+trace,sts-return,385,2503,0
+trace,sts-return,396,2503,0
+trace,sts-return,407,2503,0
+trace,sts-return,418,2503,0
+trace,sts-return,429,2503,-1
+trace,sts-return,440,2503,0
+trace,sts-return,451,2503,0
+[sts-return] start=2404 target=2504 final=2503 reached=yes t_reach=242 ms (100 counts in 242 ms, including acceleration) max_move=99 max|current|=48
+verdict: the STS-style command reached the target -> use env m5stack-core2 / atoms3lite
+
+[end 26.5 s, sent=True, done=True]

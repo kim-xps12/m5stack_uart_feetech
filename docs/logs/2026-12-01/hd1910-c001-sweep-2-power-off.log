@@ -1,0 +1,90 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x28 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4204bd8e
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce3808,len:0x4bc
+load:0x403c9700,len:0xbd8
+load:0x403cc700,len:0x2a0c
+entry 0x403c98d0
+sweep: STS command layout, 1 servo(s)
+[2221 ms] cmd -180 deg -> id1: -179.91 deg (status 0x00, voltage raw 62, temperature raw 25)
+[4724 ms] cmd -90 deg -> id1: -90.09 deg (status 0x00, voltage raw 62, temperature raw 26)
+[7226 ms] cmd 0 deg -> id1: -0.09 deg (status 0x00, voltage raw 62, temperature raw 26)
+[9727 ms] cmd 90 deg -> id1: 89.91 deg (status 0x00, voltage raw 62, temperature raw 26)
+[12229 ms] cmd 180 deg -> id1: 179.82 deg (status 0x00, voltage raw 62, temperature raw 26)
+[14731 ms] cmd -180 deg -> id1: -179.91 deg (status 0x00, voltage raw 62, temperature raw 26)
+[17233 ms] cmd -90 deg -> id1: -90.09 deg (status 0x00, voltage raw 62, temperature raw 26)
+[19736 ms] cmd 0 deg -> id1: -0.09 deg (status 0x00, voltage raw 62, temperature raw 26)
+[22237 ms] cmd 90 deg -> id1: 89.91 deg (status 0x00, voltage raw 61, temperature raw 26)
+[24739 ms] cmd 180 deg -> id1: 179.82 deg (status 0x00, voltage raw 62, temperature raw 26)
+[27241 ms] cmd -180 deg -> id1: -179.91 deg (status 0x00, voltage raw 61, temperature raw 26)
+[29744 ms] cmd -90 deg -> id1: -90.09 deg (status 0x00, voltage raw 61, temperature raw 27)
+[32246 ms] cmd 0 deg -> id1: -0.09 deg (status 0x00, voltage raw 62, temperature raw 27)
+[34747 ms] cmd 90 deg -> id1: 89.91 deg (status 0x00, voltage raw 62, temperature raw 27)
+[37249 ms] cmd 180 deg -> id1: 179.82 deg (status 0x00, voltage raw 62, temperature raw 27)
+[39751 ms] cmd -180 deg -> id1: -179.91 deg (status 0x00, voltage raw 62, temperature raw 27)
+[42264 ms] cmd -90 deg -> id1: read error 1
+[42775 ms] cmd 0 deg -> id1: write error 1
+[44786 ms] cmd 0 deg -> id1: read error 1
+[45286 ms] cmd 90 deg -> id1: write error 1
+[47298 ms] cmd 90 deg -> id1: read error 1
+[47809 ms] cmd 180 deg -> id1: write error 1
+[49820 ms] cmd 180 deg -> id1: read error 1
+[50331 ms] cmd -180 deg -> id1: write error 1
+[52342 ms] cmd -180 deg -> id1: read error 1
+[52853 ms] cmd -90 deg -> id1: write error 1
+[54864 ms] cmd -90 deg -> id1: read error 1
+[55375 ms] cmd 0 deg -> id1: write error 1
+[57386 ms] cmd 0 deg -> id1: read error 1
+[57897 ms] cmd 90 deg -> id1: write error 1
+[59908 ms] cmd 90 deg -> id1: read error 1
+[60419 ms] cmd 180 deg -> id1: write error 1
+[62430 ms] cmd 180 deg -> id1: read error 1
+[62941 ms] cmd -180 deg -> id1: write error 1
+[64952 ms] cmd -180 deg -> id1: read error 1
+[65463 ms] cmd -90 deg -> id1: write error 1
+[67474 ms] cmd -90 deg -> id1: read error 1
+[67985 ms] cmd 0 deg -> id1: write error 1
+[69996 ms] cmd 0 deg -> id1: read error 1
+[70507 ms] cmd 90 deg -> id1: write error 1
+[72518 ms] cmd 90 deg -> id1: read error 1
+[73029 ms] cmd 180 deg -> id1: write error 1
+[75040 ms] cmd 180 deg -> id1: read error 1
+[75551 ms] cmd -180 deg -> id1: write error 1
+[77562 ms] cmd -180 deg -> id1: read error 1
+[78073 ms] cmd -90 deg -> id1: write error 1
+[80084 ms] cmd -90 deg -> id1: read error 1
+[80595 ms] cmd 0 deg -> id1: write error 1
+[82606 ms] cmd 0 deg -> id1: read error 1
+[83117 ms] cmd 90 deg -> id1: write error 1
+[85128 ms] cmd 90 deg -> id1: read error 1
+[85639 ms] cmd 180 deg -> id1: write error 1
+[87650 ms] cmd 180 deg -> id1: read error 1
+[88161 ms] cmd -180 deg -> id1: write error 1
+[90172 ms] cmd -180 deg -> id1: read error 1
+[90683 ms] cmd -90 deg -> id1: write error 1
+[92694 ms] cmd -90 deg -> id1: read error 1
+[93205 ms] cmd 0 deg -> id1: write error 1
+[95216 ms] cmd 0 deg -> id1: read error 1
+[95727 ms] cmd 90 deg -> id1: write error 1
+[97738 ms] cmd 90 deg -> id1: read error 1
+[98249 ms] cmd 180 deg -> id1: write error 1
+[100260 ms] cmd 180 deg -> id1: read error 1
+[100771 ms] cmd -180 deg -> id1: write error 1
+[102782 ms] cmd -180 deg -> id1: read error 1
+[103293 ms] cmd -90 deg -> id1: write error 1
+[105304 ms] cmd -90 deg -> id1: read error 1
+[105815 ms] cmd 0 deg -> id1: write error 1
+[107826 ms] cmd 0 deg -> id1: read error 1
+[108337 ms] cmd 90 deg -> id1: write error 1
+[110348 ms] cmd 90 deg -> id1: read error 1
+[110859 ms] cmd 180 deg -> id1: write error 1
+[112870 ms] cmd 180 deg -> id1: read error 1
+[113381 ms] cmd -180 deg -> id1: write error 1
+[115392 ms] cmd -180 deg -> id1: read error 1
+[115903 ms] cmd -90 deg -> id1: write error 1
+[117914 ms] cmd -90 deg -> id1: read error 1
+[118425 ms] cmd 0 deg -> id1: write error 1
+[120436 ms] cmd 0 deg -> id1: read error 1

@@ -1,0 +1,107 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x28 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4204c8a6
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce3808,len:0x4bc
+load:0x403c9700,len:0xbd8
+load:0x403cc700,len:0x2a0c
+entry 0x403c98d0
+
+HD-1910-C001 probe. Servo UART: RX=G2 TX=G1
+Commands: button A or 'm' = motion test, button B or 's' = rescan
+
+== scan: ping IDs 0-253 at each baud rate ==
+reply: baud=1000000 id=1
+scan done: 1 servo(s) found
+
+== registers: id 1 at 1000000 bps ==
+addr: +0 +1 +2 +3 +4 +5 +6 +7 +8 +9
+   0: 03 2D 00 0A 1B 01 00 FD 01 00
+  10: 00 00 00 50 A0 28 E8 03 34 0D
+  20: 00 20 20 00 08 00 00 00 C2 01
+  30: 01 00 00 00 32 0A FF 3C C8 14
+  40: 00 00 00 00 C2 01 FA 00 E8 03
+  50: 20 20 00 00 00 01 53 06 00 00
+  60: 00 00 7B 1E 00 00 00 53 06 02
+  70: 00
+decoded (names from FTServo SMS_STS.h / HLSCL.h):
+  MODEL (3-4)                                  6922
+  ID (5)                                       1
+  BAUD_RATE (6)                                0
+  addr 7 (HLS: SECOND_ID)                      253
+  MIN_ANGLE_LIMIT (9-10)                       0
+  MAX_ANGLE_LIMIT (11-12)                      0
+  CW_DEAD (26)                                 0
+  CCW_DEAD (27)                                0
+  OFS (31-32), raw                             0
+  MODE (33)                                    0
+  TORQUE_ENABLE (40)                           0
+  ACC (41)                                     0
+  GOAL_POSITION (42-43)                        0
+  addr 44-45 (STS: GOAL_TIME, HLS: GOAL_TORQUE) 450
+  GOAL_SPEED (46-47)                           250
+  TORQUE_LIMIT (48-49)                         1000
+  LOCK (55)                                    1
+  PRESENT_POSITION (56-57)                     1619
+  PRESENT_SPEED (58-59)                        0
+  PRESENT_LOAD (60-61)                         0
+  PRESENT_VOLTAGE (62), raw                    123
+  PRESENT_TEMPERATURE (63), raw                30
+  MOVING (66)                                  0
+  PRESENT_CURRENT (69-70), raw                 2
+
+>>> sending 'm' at 24.5 s
+
+== motion test: id 1 at 1000000 bps ==
+[sts] registers 40-49: torque_enable=1 acc=50 goal_pos=1719 addr44=0 goal_speed=400 torque_limit=1000
+trace,sts,0,1619,0
+trace,sts,11,1619,0
+trace,sts,22,1619,7
+trace,sts,33,1619,15
+trace,sts,44,1619,19
+trace,sts,55,1619,11
+trace,sts,66,1619,17
+trace,sts,77,1619,11
+trace,sts,88,1619,11
+trace,sts,99,1619,12
+trace,sts,110,1619,11
+trace,sts,121,1619,14
+trace,sts,132,1619,11
+trace,sts,143,1621,12
+trace,sts,154,1621,14
+trace,sts,165,1621,18
+trace,sts,176,1623,16
+trace,sts,187,1625,20
+trace,sts,198,1631,23
+trace,sts,209,1637,19
+trace,sts,220,1644,20
+trace,sts,231,1651,13
+trace,sts,242,1661,13
+trace,sts,253,1671,14
+trace,sts,264,1682,10
+trace,sts,275,1691,22
+trace,sts,286,1703,21
+trace,sts,297,1714,16
+trace,sts,308,1726,12
+trace,sts,319,1739,12
+trace,sts,330,1753,7
+trace,sts,341,1764,17
+trace,sts,352,1777,15
+trace,sts,363,1790,9
+trace,sts,374,1803,12
+trace,sts,385,1816,14
+trace,sts,396,1827,14
+trace,sts,407,1840,17
+trace,sts,418,1854,11
+trace,sts,429,1867,14
+trace,sts,440,1880,10
+trace,sts,451,1894,7
+trace,sts,462,1907,11
+trace,sts,473,1920,10
+SAFETY STOP [sts]: moved more than runaway_limit -> torque disabled
+[sts] start=1619 target=1719 final=1920 reached=yes t_reach=297 ms (100 counts in 297 ms, including acceleration) max_move=301 max|current|=23
+verdict: SAFETY STOP, torque disabled -> check the trace lines before testing again
+
+[end 26.2 s, sent=True, done=True]
