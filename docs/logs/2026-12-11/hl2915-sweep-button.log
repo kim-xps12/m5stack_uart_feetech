@@ -1,0 +1,28 @@
+sweep: 1 servo(s), command layout chosen by MODEL. Press button A to start or stop.
+[145143 ms] button A: start
+id1: MODEL 6922 = HL-2915, HLS layout
+[147147 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 123, temperature raw 26)
+[149650 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 27)
+[152153 ms] cmd 180 deg -> id1: 179.91 deg (status 0x00, voltage raw 124, temperature raw 27)
+[154656 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 28)
+[157159 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 123, temperature raw 29)
+[159662 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 123, temperature raw 29)
+[162165 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 123, temperature raw 30)
+[164668 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 123, temperature raw 30)
+[167171 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 123, temperature raw 30)
+[169674 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 30)
+[172177 ms] cmd 180 deg -> id1: 179.91 deg (status 0x00, voltage raw 123, temperature raw 31)
+[174680 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 31)
+[177183 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 123, temperature raw 32)
+[179686 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 124, temperature raw 32)
+[182189 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 123, temperature raw 32)
+[184692 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 123, temperature raw 32)
+[187195 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 123, temperature raw 33)
+[189698 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 33)
+[192201 ms] cmd 180 deg -> id1: 179.91 deg (status 0x00, voltage raw 123, temperature raw 33)
+[194704 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 123, temperature raw 33)
+[197207 ms] cmd 0 deg -> id1: 0.00 deg (status 0x00, voltage raw 123, temperature raw 33)
+[199710 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 123, temperature raw 34)
+[202213 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 123, temperature raw 34)
+[203614 ms] button A: stop
+[204716 ms] cmd -90 deg -> id1: -90.00 deg (status 0x00, voltage raw 123, temperature raw 34)

@@ -1,0 +1,43 @@
+sweep: 1 servo(s), command layout chosen by MODEL
+id1: MODEL 777 = STS3215, STS layout
+[2306 ms] cmd -180 deg -> id1: -179.82 deg (status 0x00, voltage raw 62, temperature raw 28)
+[4809 ms] cmd -90 deg -> id1: -90.09 deg (status 0x00, voltage raw 62, temperature raw 28)
+[7312 ms] cmd 0 deg -> id1: -0.09 deg (status 0x00, voltage raw 62, temperature raw 28)
+[9815 ms] cmd 90 deg -> id1: 89.91 deg (status 0x00, voltage raw 62, temperature raw 28)
+[12318 ms] cmd 180 deg -> id1: 179.74 deg (status 0x00, voltage raw 62, temperature raw 28)
+[14821 ms] cmd -180 deg -> id1: -179.91 deg (status 0x00, voltage raw 49, temperature raw 28)
+[15332 ms] cmd -90 deg -> id1: write error 1
+[17334 ms] cmd -90 deg -> id1: -179.91 deg (status 0x00, voltage raw 62, temperature raw 28)
+[19846 ms] cmd 0 deg -> id1: read error 1
+[20357 ms] cmd 90 deg -> id1: write error 1
+[22359 ms] cmd 90 deg -> id1: 0.26 deg (status 0x00, voltage raw 62, temperature raw 28)
+[24871 ms] cmd 180 deg -> id1: read error 1
+[25382 ms] cmd -180 deg -> id1: write error 1
+[27384 ms] cmd -180 deg -> id1: -179.91 deg (status 0x00, voltage raw 62, temperature raw 28)
+[29887 ms] cmd -90 deg -> id1: -90.18 deg (status 0x00, voltage raw 62, temperature raw 28)
+[32390 ms] cmd 0 deg -> id1: -0.09 deg (status 0x00, voltage raw 62, temperature raw 28)
+[34893 ms] cmd 90 deg -> id1: 90.00 deg (status 0x00, voltage raw 62, temperature raw 28)
+[37396 ms] cmd 180 deg -> id1: 179.82 deg (status 0x00, voltage raw 62, temperature raw 29)
+[39899 ms] cmd -180 deg -> id1: -180.00 deg (status 0x00, voltage raw 49, temperature raw 28)
+[40410 ms] cmd -90 deg -> id1: write error 1
+[42412 ms] cmd -90 deg -> id1: -179.91 deg (status 0x00, voltage raw 62, temperature raw 28)
+[44924 ms] cmd 0 deg -> id1: read error 1
+[45435 ms] cmd 90 deg -> id1: write error 1
+[47437 ms] cmd 90 deg -> id1: 0.18 deg (status 0x00, voltage raw 62, temperature raw 28)
+[49949 ms] cmd 180 deg -> id1: read error 1
+[50460 ms] cmd -180 deg -> id1: write error 1
+[52462 ms] cmd -180 deg -> id1: -179.82 deg (status 0x00, voltage raw 62, temperature raw 29)
+[54965 ms] cmd -90 deg -> id1: -90.09 deg (status 0x00, voltage raw 62, temperature raw 28)
+[57468 ms] cmd 0 deg -> id1: -0.18 deg (status 0x00, voltage raw 62, temperature raw 28)
+[59971 ms] cmd 90 deg -> id1: 89.91 deg (status 0x00, voltage raw 62, temperature raw 28)
+[62474 ms] cmd 180 deg -> id1: 179.82 deg (status 0x00, voltage raw 62, temperature raw 28)
+[64977 ms] cmd -180 deg -> id1: -179.91 deg (status 0x00, voltage raw 48, temperature raw 28)
+[65488 ms] cmd -90 deg -> id1: write error 1
+[67490 ms] cmd -90 deg -> id1: -179.91 deg (status 0x00, voltage raw 62, temperature raw 28)
+[70002 ms] cmd 0 deg -> id1: read error 1
+[70513 ms] cmd 90 deg -> id1: write error 1
+[72515 ms] cmd 90 deg -> id1: 0.18 deg (status 0x00, voltage raw 62, temperature raw 28)
+[75027 ms] cmd 180 deg -> id1: read error 1
+[75538 ms] cmd -180 deg -> id1: write error 1
+[77540 ms] cmd -180 deg -> id1: -179.91 deg (status 0x00, voltage raw 62, temperature raw 28)
+[80043 ms] cmd -90 deg -> id1: -90.09 deg (status 0x00, voltage raw 62, temperature raw 28)
