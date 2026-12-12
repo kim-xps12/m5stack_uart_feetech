@@ -8,7 +8,8 @@
 
 // ---------------------------------------------------------------- servo UART pins
 // PORT.A of each board, set per board in platformio.ini:
-//   Core2: RX = G32, TX = G33 / AtomS3 Lite: RX = G2, TX = G1
+//   Core2: RX = G33, TX = G32 / AtomS3 Lite: RX = G1, TX = G2
+// TX is the yellow wire next to 5V (SDA position), as the Feetech TTL Board expects.
 #if !defined(SERVO_RX_PIN) || !defined(SERVO_TX_PIN)
 #error "Set SERVO_RX_PIN and SERVO_TX_PIN in platformio.ini"
 #endif

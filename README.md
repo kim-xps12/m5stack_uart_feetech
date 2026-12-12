@@ -4,7 +4,7 @@ M5Stack Core2 または AtomS3 Lite から、FEETECH のシリアルバスサー
 
 | プログラム | ファイル | 内容 |
 |---|---|---|
-| 動作デモ | `src/main.cpp` | 各サーボを -180°、-90°、0°、90°、180° の順に 2.5 秒ごとに動かし、読んだ位置を出力する。180° の次は -180° に戻る |
+| 動作デモ | `src/main.cpp` | 各サーボを -180° と 180° の間で 90° ずつ往復させ（0°、90°、180°、90°、0°、-90°、-180°、-90°、0° …）、2.5 秒ごとに読んだ位置を出力する。ボタン A（AtomS3 Lite は本体のボタン）を押すと動き始め、もう一度押すと止まる。動いている間は LED が緑で点滅し、止まっている間は緑で点灯する。起動時は止まっている。起動後の最初の移動は、そのときの位置から 0° まで。止めた後にもう一度押すと、続きの角度から動く |
 | probe | `src/probe/probe.cpp` | サーボを探し、STS と HLS のどちらの指令の形式で動くかを調べる。初めて使う型番のサーボに使う |
 
 実機での試験は M5Stack AtomS3 Lite だけで行いました。Core2 はビルドだけを確かめています。
@@ -44,10 +44,13 @@ AtomS3 Lite には画面がないので、結果は USB のシリアルポート
 
 | ボード | RX | TX | セクション |
 |---|---|---|---|
-| M5Stack Core2 | G32 | G33 | `[core2]` |
-| M5Stack AtomS3 Lite | G2 | G1 | `[atoms3lite]` |
+| M5Stack Core2 | G33 | G32 | `[core2]` |
+| M5Stack AtomS3 Lite | G1 | G2 | `[atoms3lite]` |
 
-どちらも Grove コネクタの同じ位置のピンです（RX は SDA、TX は SCL の位置）。
+どちらも Grove コネクタの同じ位置のピンです。TX は 5V の隣（黄の線、SDA の位置）、RX は端（白の線、SCL の位置）です。IF 基板 [Feetech TTL Board](https://github.com/kim-xps12/m5stack_board_feetech_ttl_rs3485) の Grove 端子（PORT.C の並び）に合わせています。
+
+- 2026-12-11 より前は、RX と TX が逆でした（RX が SDA の位置）。並びの違う IF 基板では、サーボは応答しません。その場合は、`platformio.ini` の `SERVO_RX_PIN` と `SERVO_TX_PIN` の値を入れ替えてください。
+- Core2 のピンは、M5Stack の資料の線の色の表から決めました。実機では試験していません。[記録](docs/feetech-ttl-board-experiment.md)
 
 ## Servo Models
 
